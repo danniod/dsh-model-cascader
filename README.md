@@ -52,11 +52,17 @@ These are **relative** values, useful for sorting only; they are not billing fac
 
 ## Publishing to npm
 
-The package is publishable as `dsh-model-cascader` (`private` removed, `files` allow-listed, `repository`/`homepage`/`bugs` set, `prepack` rebuilds the artifact and `prepublishOnly` runs the tests). Publishing is automated by GitHub Actions: **push a `v*` tag and the workflow builds, tests and publishes the package to npm**.
+The package is publishable as `dsh-model-cascader` (`private` removed, `files` allow-listed, `repository`/`homepage`/`bugs` set, `prepack` rebuilds the artifact and `prepublishOnly` runs the tests). Publishing is automated by GitHub Actions using **npm Trusted Publishing (OIDC)** — no long-lived npm token is needed. The workflow (`.github/workflows/publish.yml`) requests `id-token: write`, uses Node 22 with npm 11.5.1+, and runs on push of a `v*` tag.
 
-One-time setup in the GitHub repository settings → Secrets and variables → Actions:
+One-time setup on [npmjs.com](https://www.npmjs.com/), in the package's **Settings → Trusted publishing → Add trusted publisher** (GitHub Actions):
 
-- Add a repository secret `NPM_TOKEN` with an npm access token (Automation token with publish rights to `dsh-model-cascader`).
+- **Organization or user:** `danniod`
+- **Repository:** `dsh-model-cascader`
+- **Workflow filename:** `publish.yml`
+- **Environment name:** leave blank
+- **Allowed actions:** enable `npm publish`
+
+The workflow filename is case-sensitive and must include the `.yml` extension. A newly created trusted publisher must complete its first successful publish within 2 days or it expires (delete and re-add if that happens).
 
 Then tag and push:
 
@@ -66,6 +72,8 @@ git push origin v0.1.0
 ```
 
 `npm pack --dry-run` shows exactly what ships. Verify the tarball list contains `index.js`, `client.js`, `cordis.patch.yml`, `locale/*.json`, `icon.svg`, `README.md` and `docs/` before publishing.
+
+For details, see [npm's trusted publishing docs](https://docs.npmjs.com/trusted-publishers/).
 
 ## Layout
 
