@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Cascading model selector",
+    "description": "Replaces the composer model seat with a two-pane picker: providers on the left, their models on the right, each fixed-height with its own scrollbar, opening on the current model. Supports search and name/rate sorting. Switch freely between the cascading panel and the default model panel; a gear button opens model settings."
+  }
+}

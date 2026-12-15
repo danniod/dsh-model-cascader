@@ -1,0 +1,214 @@
+/**
+ * The two-pane cascade: providers on the left, that provider's models on the
+ * right, both in a fixed-height box with their own scrollbars.
+ *
+ * It reads state the plugin does not own — the catalog, the session's current
+ * selection and the in-flight selection all come from the shipped per-session
+ * model directory — and reports a choice upward; the seat that hosts it submits
+ * the selection. Opening it selects nothing: the right pane starts on the
+ * provider of the session's current model and scrolls that row into view, so the
+ * pane always shows where the session already is.
+ *
+ * The two column headers carry the sort controls: a plain "Providers" caption
+ * on the left, and "Model name" / "Rate" sort buttons on the right. Each sort
+ * button cycles ascending → descending → default. The footer below keeps the
+ * reasoning effort of the model in use and the current pair.
+ */
+
+import { useEffect, useMemo, useRef, useState } from 'react'
+
+import {
+  SORT_DEFAULT,
+  filterGroups,
+  resolveProvider,
+  sortGroups,
+} from './catalog.js'
+import { multiplierOf } from './rates.js'
+
+/**
+ * @param props - panel props from the hosting seat.
+ * @param props.groups - provider groups from the shared directory.
+ * @param props.current - the session's current selection, if any.
+ * @param props.status - directory lifecycle, for the loading and error strips.
+ * @param props.pending - the selection awaiting its Host outcome, if any.
+ * @param props.locked - the composer refuses changes while true.
+ * @param props.effort - caption, pinned level and choices from `effortState`.
+ * @param props.t - translator bound to this plugin's namespace.
+ * @param props.onChoose - submits one provider/model pair.
+ * @param props.onEffort - submits one reasoning effort for the current model.
+ */
+export function CascadePanel({
+  groups,
+  current,
+  status,
+  pending,
+  locked,
+  effort,
+  t,
+  onChoose,
+  onEffort,
+}) {
+  const [query, setQuery] = useState('')
+  // Each sort button cycles ascending → descending → default independently.
+  const [sortBy, setSortBy] = useState(SORT_DEFAULT)
+  const [chosen, setChosen] = useState(null)
+  const modelRefs = useRef(new Map())
+
+  const cycleSort = (key) => {
+    setSortBy((prev) => {
+      if (prev === `${key}-asc`) return `${key}-desc`
+      if (prev === `${key}-desc`) return SORT_DEFAULT
+      return `${key}-asc`
+    })
+  }
+  const arrowFor = (key) => {
+    if (sortBy === `${key}-asc`) return '↑'
+    if (sortBy === `${key}-desc`) return '↓'
+    return ''
+  }
+  const sortOn = (key) => sortBy === `${key}-asc` || sortBy === `${key}-desc`
+
+  const shown = useMemo(
+    () => sortGroups(filterGroups(groups ?? [], query), sortBy),
+    [groups, query, sortBy],
+  )
+  const activeProviderId = resolveProvider(shown, chosen, current)
+  const activeGroup = shown.find((group) => group.id === activeProviderId)
+  const busy = pending !== null || status === 'selecting'
+  const loading = status === 'loading' || status === 'idle'
+  // Load errors and per-provider failures are rendered once, in the seat's
+  // fixed strip above this panel. Here we only avoid painting empty columns.
+  const failed = status === 'error'
+
+  // Reveal the current model once the right pane has rows.
+  useEffect(() => {
+    if (current === null) return
+    const row = modelRefs.current.get(current.model)
+    row?.scrollIntoView({ block: 'nearest' })
+  }, [current, activeProviderId, shown])
+
+  return (
+    <div className="ms-root">
+      <input
+        className="ms-search"
+        type="search"
+        autoFocus
+        aria-label={t('search')}
+        placeholder={t('search')}
+        value={query}
+        onChange={(event) => {
+          setQuery(event.target.value)
+          setChosen(null)
+        }}
+      />
+
+      {failed ? (
+        <div className="ms-cols" aria-hidden="true" />
+      ) : loading ? (
+        <p className="ms-empty">{t('loading')}</p>
+      ) : (
+        <div className="ms-cols">
+          <div className="ms-col-wrap ms-col-wrap-providers">
+            <div className="ms-col-head">{t('providers')}</div>
+            <div className="ms-col ms-col-providers" role="listbox" aria-label={t('providers')}>
+              {shown.length === 0 ? (
+                <p className="ms-empty">{t('empty')}</p>
+              ) : (
+                shown.map((group) => (
+                  <button
+                    key={group.id}
+                    type="button"
+                    role="option"
+                    aria-selected={group.id === activeProviderId}
+                    className="ms-item"
+                    title={group.name}
+                    onClick={() => setChosen(group.id)}
+                  >
+                    <span className="ms-name">{group.name}</span>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+          <div className="ms-col-wrap ms-col-wrap-models">
+            <div className="ms-col-head ms-col-head-models">
+              <button
+                type="button"
+                className={sortOn('name') ? 'ms-sort ms-on' : 'ms-sort'}
+                aria-pressed={sortOn('name')}
+                title={t('sortNameTitle')}
+                onClick={() => cycleSort('name')}
+              >
+                {t('colName')} <span className="ms-sort-hint">a-z</span>
+                {arrowFor('name') && <span className="ms-sort-arrow">{arrowFor('name')}</span>}
+              </button>
+              <button
+                type="button"
+                className={sortOn('rate') ? 'ms-sort ms-sort-rate ms-on' : 'ms-sort ms-sort-rate'}
+                aria-pressed={sortOn('rate')}
+                title={t('sortRateTitle')}
+                onClick={() => cycleSort('rate')}
+              >
+                {t('colRate')} <span className="ms-sort-hint">{t('sortLowHigh')}</span>
+                {arrowFor('rate') && <span className="ms-sort-arrow">{arrowFor('rate')}</span>}
+              </button>
+            </div>
+            <div className="ms-col ms-col-models" role="listbox" aria-label={t('models')}>
+              {activeGroup === undefined || activeGroup.models.length === 0 ? (
+                <p className="ms-empty">{t('empty')}</p>
+              ) : (
+                activeGroup.models.map((model) => {
+                  const selected =
+                    current !== null &&
+                    current.provider === activeGroup.id &&
+                    current.model === model.id
+                  return (
+                    <button
+                      key={model.id}
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      disabled={busy || locked}
+                      className="ms-item"
+                      title={model.description ?? model.name}
+                      ref={(node) => {
+                        if (node === null) modelRefs.current.delete(model.id)
+                        else modelRefs.current.set(model.id, node)
+                      }}
+                      onClick={() => onChoose(activeGroup.id, model)}
+                    >
+                      <span className="ms-name">{model.name}</span>
+                      <span className="ms-rate">{multiplierOf(model)}×</span>
+                    </button>
+                  )
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {effort.choices.length > 0 && (
+        <div className="ms-footer">
+          <span>{t('effortLabel')}</span>
+          {effort.choices.map((choice) => (
+            <button
+              key={choice.key}
+              type="button"
+              className={choice.effort === effort.effective ? 'ms-btn ms-on' : 'ms-btn'}
+              aria-pressed={choice.effort === effort.effective}
+              disabled={busy || locked || current === null}
+              onClick={() => onEffort(choice.effort)}
+            >
+              {choice.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <p className="ms-current" title={current === null ? undefined : `${current.provider} / ${current.model}`}>
+        {current === null ? t('none') : `${current.provider} / ${current.model}`}
+      </p>
+    </div>
+  )
+}

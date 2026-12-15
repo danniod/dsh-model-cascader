@@ -1,0 +1,72 @@
+{
+  "name": "dsh-model-cascader",
+  "version": "0.1.0",
+  "private": false,
+  "type": "module",
+  "description": "Two-pane cascading model selector with search, sorting, display-mode switching and multiplier hints for the DSH composer.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/danniod/dsh-model-cascader.git"
+  },
+  "homepage": "https://github.com/danniod/dsh-model-cascader#readme",
+  "bugs": {
+    "url": "https://github.com/danniod/dsh-model-cascader/issues"
+  },
+  "license": "MIT",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "model-selector",
+    "cascader",
+    "composer"
+  ],
+  "engines": {
+    "dsh": "^0.3.0-rc.1"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node scripts/build-client.mjs",
+    "build:min": "node scripts/build-client.mjs --minify",
+    "dev": "node scripts/build-client.mjs --watch",
+    "test": "node --test scripts/*.test.mjs",
+    "prepack": "npm run build",
+    "prepublishOnly": "npm test"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-ui-model-selection",
+        "@deepseek-ai/dsh-client-ui-settings-general"
+      ],
+      "external": [
+        "@deepseek-ai/dsh-client-ui-primitives/client"
+      ]
+    }
+  },
+  "devDependencies": {
+    "esbuild": "0.25.10"
+  }
+}
