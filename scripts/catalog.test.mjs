@@ -57,6 +57,13 @@ test('multiplierOf reads a name hint and defaults to 1', () => {
   assert.equal(multiplierOf({ id: 'custom-c', name: 'Custom C' }), 1)
 })
 
+test('multiplierOf falls back to a badge hint when the name has none', () => {
+  assert.equal(multiplierOf({ id: 'custom-g', name: 'Custom G', badge: { text: '2×', tone: 'info' } }), 2)
+  assert.equal(multiplierOf({ id: 'custom-h', name: 'Custom H', badge: { text: { en: 'x0.5', zh: 'x0.5' }, tone: 'info' } }), 0.5)
+  assert.equal(multiplierOf({ id: 'custom-i', name: 'Custom I 3x', badge: { text: '9×', tone: 'info' } }), 3)
+  assert.equal(multiplierOf({ id: 'custom-j', name: 'Custom J', badge: { text: 'New', tone: 'neutral' } }), 1)
+})
+
 test('rateScore uses the most expensive model in the group', () => {
   assert.equal(rateScore(GROUPS[0]), 2.5)
   assert.equal(rateScore(GROUPS[1]), 4)

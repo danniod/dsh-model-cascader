@@ -17,6 +17,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 
+import { ModelLabel } from './ModelLabel.jsx'
+
 import {
   SORT_DEFAULT,
   SORT_PROVIDER_ASC,
@@ -64,10 +66,10 @@ function SortBarsIcon({ direction }) {
  * @param props.groups - provider groups from the shared directory.
  * @param props.current - the session's current selection, if any.
  * @param props.status - directory lifecycle, for the loading and error strips.
- * @param props.pending - the selection awaiting its Host outcome, if any.
  * @param props.locked - the composer refuses changes while true.
  * @param props.effort - caption, pinned level and choices from `effortState`.
  * @param props.t - translator bound to this plugin's namespace.
+ * @param props.resolveText - resolves a provider-authored badge caption.
  * @param props.onChoose - submits one provider/model pair.
  * @param props.onEffort - submits one reasoning effort for the current model.
  */
@@ -75,10 +77,13 @@ export function CascadePanel({
   groups,
   current,
   status,
-  pending,
   locked,
   effort,
   t,
+  resolveText,
+  slots,
+  locale,
+  sessionId,
   onChoose,
   onEffort,
 }) {
@@ -93,6 +98,34 @@ export function CascadePanel({
     writeSortState({ models: sortBy, providers: providerSortBy })
   }, [sortBy, providerSortBy])
   const modelRefs = useRef(new Map())
+
+  // A single click commits without closing the menu; a second click on the same
+  // control within the double-click window commits once and closes it. The
+  // short delay keeps the first click from disabling the button before the
+  // second click of a double-click can arrive.
+  const pendingClick = useRef(null)
+  useEffect(() => () => {
+    if (pendingClick.current !== null) clearTimeout(pendingClick.current.timer)
+  }, [])
+  const activate = (key, single, double) => {
+    const pending = pendingClick.current
+    if (pending !== null && pending.key === key) {
+      clearTimeout(pending.timer)
+      pendingClick.current = null
+      double()
+      return
+    }
+    if (pending !== null) {
+      clearTimeout(pending.timer)
+      pendingClick.current = null
+      pending.single()
+    }
+    const timer = setTimeout(() => {
+      pendingClick.current = null
+      single()
+    }, 250)
+    pendingClick.current = { key, timer, single }
+  }
 
   const cycleSort = (key) => {
     setSortBy((prev) => {
@@ -120,11 +153,15 @@ export function CascadePanel({
   )
   const activeProviderId = resolveProvider(shown, chosen, current)
   const activeGroup = shown.find((group) => group.id === activeProviderId)
-  const busy = pending !== null || status === 'selecting'
-  const loading = status === 'loading' || status === 'idle'
+  // A selection triggers the host catalog to refresh (status briefly flips to
+  // idle/loading while the previous groups are still in hand). Keep painting
+  // those groups instead of swapping the list for a loading line, or the
+  // columns blink on every click.
+  const hasGroups = shown.length > 0
+  const loading = !hasGroups && (status === 'loading' || status === 'idle')
   // Load errors and per-provider failures are rendered once, in the seat's
   // fixed strip above this panel. Here we only avoid painting empty columns.
-  const failed = status === 'error'
+  const failed = !hasGroups && status === 'error'
 
   // Reveal the current model once the right pane has rows.
   useEffect(() => {
@@ -222,16 +259,31 @@ export function CascadePanel({
                       type="button"
                       role="option"
                       aria-selected={selected}
-                      disabled={busy || locked}
+                      disabled={locked}
                       className="ms-item"
                       title={model.description ?? model.name}
                       ref={(node) => {
                         if (node === null) modelRefs.current.delete(model.id)
                         else modelRefs.current.set(model.id, node)
                       }}
-                      onClick={() => onChoose(activeGroup.id, model)}
+                      onClick={() => activate(
+                        `model:${model.id}`,
+                        () => onChoose(activeGroup.id, model, false),
+                        () => onChoose(activeGroup.id, model, true),
+                      )}
                     >
-                      <span className="ms-name">{model.name}</span>
+                      <span className="ms-label">
+                        <ModelLabel
+                          slots={slots}
+                          locale={locale}
+                          sessionId={sessionId}
+                          provider={{ id: activeGroup.id, name: activeGroup.name }}
+                          model={model}
+                          placement="option"
+                          selected={selected}
+                          resolveText={resolveText}
+                        />
+                      </span>
                       <span className="ms-rate">{multiplierOf(model)}×</span>
                     </button>
                   )
@@ -242,27 +294,36 @@ export function CascadePanel({
         </div>
       )}
 
-      {effort.choices.length > 0 && (
-        <div className="ms-footer">
-          <span className="ms-setting-label">{t('effortLabel')}</span>
-          {effort.choices.map((choice) => (
-            <button
-              key={choice.key}
-              type="button"
-              className={choice.effort === effort.effective ? 'ms-btn ms-on' : 'ms-btn'}
-              aria-pressed={choice.effort === effort.effective}
-              disabled={busy || locked || current === null}
-              onClick={() => onEffort(choice.effort)}
-            >
-              {choice.label}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <p className="ms-current" title={current === null ? undefined : `${current.provider} / ${current.model}`}>
-        {current === null ? t('none') : `${current.provider} / ${current.model}`}
-      </p>
+      {/* One wrapping row: the effort capsules and the current pair hint share a
+          line while there is room and fall onto their own lines when there is not. */}
+      <div className="ms-footer">
+        {effort.choices.length > 0 && (
+          <>
+            <span className="ms-setting-label">{t('effortLabel')}</span>
+            <div className="ms-segmented" role="group" aria-label={t('effortLabel')}>
+              {effort.choices.map((choice) => (
+                <button
+                  key={choice.key}
+                  type="button"
+                  className={choice.effort === effort.effective ? 'ms-seg ms-on' : 'ms-seg'}
+                  aria-pressed={choice.effort === effort.effective}
+                  disabled={locked || current === null}
+                  onClick={() => activate(
+                    `effort:${choice.key}`,
+                    () => onEffort(choice.effort, false),
+                    () => onEffort(choice.effort, true),
+                  )}
+                >
+                  {choice.label}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        <p className="ms-current" title={current === null ? undefined : `${current.provider} / ${current.model}`}>
+          {current === null ? t('none') : `${current.provider} / ${current.model}`}
+        </p>
+      </div>
     </div>
   )
 }

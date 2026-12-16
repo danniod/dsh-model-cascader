@@ -34,7 +34,17 @@ import { currentEntry, effortState } from './effort.js'
 function cx(...parts) {
   return parts.filter(Boolean).join(' ')
 }
+
+/** Three horizontal rules; the shipped icon set has no menu glyph. */
+function MenuLinesIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true" focusable="false">
+      <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" />
+    </svg>
+  )
+}
 import { CascadePanel } from './panel.jsx'
+import { ModelLabel } from './ModelLabel.jsx'
 import { SEAT_CSS } from './seat-css.js'
 import { CSS } from './styles.js'
 import { GearIcon } from './GearOption.jsx'
@@ -66,6 +76,8 @@ export function ModelSeat({
   load,
   select,
   resolveText,
+  slots,
+  locale,
   useDocumentPortal,
   useProjection,
   useSession,
@@ -168,13 +180,11 @@ export function ModelSeat({
     openSettings()
   }, [openSettings])
 
-  const submit = useCallback(async (selection) => {
+  const submit = useCallback(async (selection, close) => {
     lastAction.current = 'select'
-    setSelectionFocus(true)
-    triggerRef.current?.focus()
     const result = await select(selection)
     if (result === undefined || result.ok) {
-      closeAfterSelection()
+      if (close) closeAfterSelection()
       return
     }
     const { error } = result
@@ -185,22 +195,22 @@ export function ModelSeat({
     )
   }, [select, closeAfterSelection, reportFailure, t])
 
-  const chooseModel = useCallback((providerId, model) => {
+  const chooseModel = useCallback((providerId, model, close = false) => {
     const modelEffort = model.reasoning?.defaultEffort
     void submit({
       provider: providerId,
       model: model.id,
       ...(modelEffort === undefined ? {} : { reasoningEffort: modelEffort }),
-    })
+    }, close)
   }, [submit])
 
-  const chooseEffort = useCallback((level) => {
+  const chooseEffort = useCallback((level, close = false) => {
     if (current === null) return
     void submit({
       provider: current.provider,
       model: current.model,
       ...(level === undefined ? {} : { reasoningEffort: level }),
-    })
+    }, close)
   }, [current, submit])
 
   const onRootKeyDown = useCallback((event) => {
@@ -247,7 +257,22 @@ export function ModelSeat({
         }}
       >
         <IconDataOutlineRegular className="ms-trigger-icon" size={16} />
-        <span className="ms-trigger-label">{modelName}</span>
+        <span className="ms-trigger-label">
+          {entry === null
+            ? modelName
+            : (
+              <ModelLabel
+                slots={slots}
+                locale={locale}
+                sessionId={sessionId}
+                provider={{ id: entry.group.id, name: entry.group.name }}
+                model={entry.model}
+                placement="trigger"
+                selected
+                resolveText={resolveText}
+              />
+            )}
+        </span>
         {effort.label !== undefined && <span className="ms-trigger-effort">{effort.label}</span>}
         {busy
           ? <StateDot state="ongoing" />
@@ -279,18 +304,22 @@ export function ModelSeat({
             }}
           >
             <div className="ms-viewbar">
-              <button
-                type="button"
-                className="ms-btn"
-                onClick={switchToNative}
-                title={t('switchToNativeTitle')}
-              >
-                {t('switchToNative')}
-              </button>
-              <button type="button" className="ms-gear-btn" onClick={openSettingsAndClose} title={t('gear')}>
-                <GearIcon />
-                <span>{t('gear')}</span>
-              </button>
+              <span className="ms-viewbar-label">{t('menuAria')}</span>
+              <div className="ms-viewbar-actions">
+                <button
+                  type="button"
+                  className="ms-btn ms-viewbar-btn"
+                  onClick={switchToNative}
+                  title={t('switchToNativeTitle')}
+                >
+                  <MenuLinesIcon />
+                  <span>{t('switchToNative')}</span>
+                </button>
+                <button type="button" className="ms-gear-btn" onClick={openSettingsAndClose} title={t('gear')}>
+                  <GearIcon />
+                  <span>{t('gear')}</span>
+                </button>
+              </div>
             </div>
 
             {lastAction.current === 'load' && failText !== null && (
@@ -304,10 +333,13 @@ export function ModelSeat({
               groups={groups}
               current={current}
               status={state.status}
-              pending={state.pending}
               locked={locked}
               effort={effort}
               t={t}
+              resolveText={resolveText}
+              slots={slots}
+              locale={locale}
+              sessionId={sessionId}
               onChoose={chooseModel}
               onEffort={chooseEffort}
             />

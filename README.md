@@ -46,7 +46,8 @@ DSH's model directory ships no price or rate data — only providers, model ids,
 
 1. the `RATES` table in `src/rates.js` — edit it to match the routes you actually use;
 2. a `2x` / `2.5×` / `x0.3` / `×1.5`-style hint parsed from the model name or id;
-3. otherwise `1×`.
+3. the same hint inside the row's badge, when the name and id carry none;
+4. otherwise `1×`.
 
 These are **relative** values, useful for sorting only; they are not billing facts.
 

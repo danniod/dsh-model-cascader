@@ -8,6 +8,8 @@
  *   1. `RATES` below — edit this table for the routes you actually use.
  *   2. A `2x` / `2×` or `x0.3` / `×0.3` hint written into the model name or
  *      id by the provider.
+ *   3. The same hint inside the row's badge ("2×"), used when the name and id
+ *      carry none — some providers price only through that tag.
  *
  * Anything unmatched counts as 1x. The values are *relative*: they only have to
  * be ordered correctly for sorting to be useful.
@@ -43,18 +45,31 @@ export const RATES = {
 
 const HINT = /(?:(\d+(?:\.\d+)?)\s*[x×])|(?:[x×]\s*(\d+(?:\.\d+)?))/i
 
+/** Badge captions are localized; the digits are the same in every locale. */
+function badgeText(text) {
+  if (typeof text === 'string') return text
+  return Object.values(text ?? {}).join(' ')
+}
+
+/** @returns the hinted multiplier in `text`, or null when it carries none. */
+function hinted(text) {
+  const match = HINT.exec(text)
+  if (match === null) return null
+  return Number.parseFloat(match[1] !== undefined ? match[1] : match[2])
+}
+
 /**
  * Relative multiplier of one catalog model.
- * @param model - catalog model with `id` and `name`.
+ * @param model - catalog model with `id`, `name` and an optional `badge`.
  * @returns the multiplier used for display and sorting.
  */
 export function multiplierOf(model) {
   const known = RATES[model.id]
   if (known !== undefined) return known
-  const match = HINT.exec(`${model.name} ${model.id}`)
-  if (match === null) return 1
-  const digits = match[1] !== undefined ? match[1] : match[2]
-  return Number.parseFloat(digits)
+  const named = hinted(`${model.name} ${model.id}`)
+  if (named !== null) return named
+  const badged = hinted(badgeText(model.badge?.text))
+  return badged ?? 1
 }
 
 /**

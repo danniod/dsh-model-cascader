@@ -28,11 +28,11 @@ window.__ModuleLoader__.load({
       default: () => client_default
     });
     module.exports = __toCommonJS(client_exports);
-    var import_react5 = require("react");
+    var import_react6 = require("react");
 
     // src/ModelSeat.jsx
-    var import_react4 = require("react");
-    var import_client3 = require("@deepseek-ai/dsh-client-ui-primitives/client");
+    var import_react5 = require("react");
+    var import_client4 = require("@deepseek-ai/dsh-client-ui-primitives/client");
 
     // src/effort.js
     var OFF_HIDDEN_PROVIDERS = /* @__PURE__ */ new Set(["deepseek-account", "deepseek-official"]);
@@ -64,7 +64,89 @@ window.__ModuleLoader__.load({
     }
 
     // src/panel.jsx
+    var import_react2 = require("react");
+
+    // src/ModelLabel.jsx
     var import_react = require("react");
+    var import_client = require("@deepseek-ai/dsh-client-ui-primitives/client");
+    var import_jsx_runtime = require("react/jsx-runtime");
+    var LABEL_SLOT = "conversation.input.model.label";
+    var NOOP_SUBSCRIBE = () => () => {
+    };
+    var ZERO = () => 0;
+    var LabelBoundary = class extends import_react.Component {
+      constructor(props) {
+        super(props);
+        this.state = { failed: false };
+      }
+      static getDerivedStateFromError() {
+        return { failed: true };
+      }
+      render() {
+        return this.state.failed ? this.props.fallback : this.props.children;
+      }
+    };
+    function ModelLabel({
+      slots,
+      locale,
+      sessionId,
+      provider,
+      model,
+      placement,
+      selected,
+      resolveText
+    }) {
+      const subscribe = (0, import_react.useCallback)(
+        (listener) => typeof slots?.subscribe === "function" ? slots.subscribe(LABEL_SLOT, listener) : NOOP_SUBSCRIBE(),
+        [slots]
+      );
+      const getSnapshot = (0, import_react.useCallback)(
+        () => typeof slots?.getVersion === "function" ? slots.getVersion(LABEL_SLOT) : 0,
+        [slots]
+      );
+      const version = (0, import_react.useSyncExternalStore)(subscribe, getSnapshot, ZERO);
+      const entry = (0, import_react.useMemo)(() => {
+        if (typeof slots?.entriesOfSlot !== "function") return void 0;
+        try {
+          const winner = slots.entriesOfSlot(LABEL_SLOT)[0];
+          return winner !== void 0 && typeof winner.component === "function" ? winner : void 0;
+        } catch {
+          return void 0;
+        }
+      }, [slots, version]);
+      const face = (0, import_react.useMemo)(() => {
+        if (entry === void 0 || typeof entry.inject !== "function") return {};
+        try {
+          const injected = entry.inject(sessionId);
+          return injected !== null && typeof injected === "object" ? injected : {};
+        } catch {
+          return {};
+        }
+      }, [entry, sessionId]);
+      const translate = (0, import_react.useMemo)(() => {
+        if (entry?.locale === void 0 || typeof locale?.bind !== "function") return void 0;
+        try {
+          return locale.bind(entry.locale);
+        } catch {
+          return void 0;
+        }
+      }, [entry, locale]);
+      const fallback = placement === "trigger" ? model.name : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "ms-name", children: model.name }),
+        model.badge !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_client.Tag, { className: "ms-badge", tone: model.badge.tone, children: resolveText(model.badge.text) })
+      ] });
+      if (entry === void 0) return fallback;
+      const Occupant = entry.component;
+      const props = {
+        ...face,
+        ...translate === void 0 ? {} : { t: translate },
+        provider,
+        model,
+        placement,
+        selected
+      };
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LabelBoundary, { fallback, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Occupant, { ...props }) }, `${entry.options?.id ?? entry.registrant ?? "entry"}:${provider.id}/${model.id}`);
+    }
 
     // src/rates.js
     var RATES = {
@@ -94,13 +176,22 @@ window.__ModuleLoader__.load({
       moonshot: 0.6
     };
     var HINT = /(?:(\d+(?:\.\d+)?)\s*[x×])|(?:[x×]\s*(\d+(?:\.\d+)?))/i;
+    function badgeText(text) {
+      if (typeof text === "string") return text;
+      return Object.values(text ?? {}).join(" ");
+    }
+    function hinted(text) {
+      const match = HINT.exec(text);
+      if (match === null) return null;
+      return Number.parseFloat(match[1] !== void 0 ? match[1] : match[2]);
+    }
     function multiplierOf(model) {
       const known = RATES[model.id];
       if (known !== void 0) return known;
-      const match = HINT.exec(`${model.name} ${model.id}`);
-      if (match === null) return 1;
-      const digits = match[1] !== void 0 ? match[1] : match[2];
-      return Number.parseFloat(digits);
+      const named = hinted(`${model.name} ${model.id}`);
+      if (named !== null) return named;
+      const badged = hinted(badgeText(model.badge?.text));
+      return badged ?? 1;
     }
 
     // src/catalog.js
@@ -180,13 +271,13 @@ window.__ModuleLoader__.load({
     }
 
     // src/panel.jsx
-    var import_jsx_runtime = require("react/jsx-runtime");
+    var import_jsx_runtime2 = require("react/jsx-runtime");
     function SortNameIcon({ direction }) {
       const up = "M3.5 5.2 L6.5 2.2 L9.5 5.2";
       const down = "M3.5 6.8 L6.5 9.8 L9.5 6.8";
       const upOn = direction === "asc";
       const downOn = direction === "desc";
-      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+      return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
         "svg",
         {
           viewBox: "0 0 13 12",
@@ -199,8 +290,8 @@ window.__ModuleLoader__.load({
           strokeLinejoin: "round",
           "aria-hidden": "true",
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: up, opacity: upOn ? 1 : 0.35 }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: down, opacity: downOn ? 1 : 0.35 })
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("path", { d: up, opacity: upOn ? 1 : 0.35 }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("path", { d: down, opacity: downOn ? 1 : 0.35 })
           ]
         }
       );
@@ -208,7 +299,7 @@ window.__ModuleLoader__.load({
     function SortBarsIcon({ direction }) {
       const dimmed = direction === "default";
       const widths = direction === "asc" ? [4, 7, 10] : direction === "desc" ? [10, 7, 4] : [7, 7, 7];
-      return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
         "svg",
         {
           viewBox: "0 0 12 12",
@@ -217,7 +308,7 @@ window.__ModuleLoader__.load({
           fill: "currentColor",
           "aria-hidden": "true",
           style: dimmed ? { opacity: 0.4 } : void 0,
-          children: widths.map((w, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", { x: "0.5", y: 0.5 + i * 4.5, width: w, height: "2", rx: "1" }, i))
+          children: widths.map((w, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("rect", { x: "0.5", y: 0.5 + i * 4.5, width: w, height: "2", rx: "1" }, i))
         }
       );
     }
@@ -225,21 +316,47 @@ window.__ModuleLoader__.load({
       groups,
       current,
       status,
-      pending,
       locked,
       effort,
       t,
+      resolveText,
+      slots,
+      locale,
+      sessionId,
       onChoose,
       onEffort
     }) {
-      const [query, setQuery] = (0, import_react.useState)("");
-      const [sortBy, setSortBy] = (0, import_react.useState)(() => readSortState().models);
-      const [providerSortBy, setProviderSortBy] = (0, import_react.useState)(() => readSortState().providers);
-      const [chosen, setChosen] = (0, import_react.useState)(null);
-      (0, import_react.useEffect)(() => {
+      const [query, setQuery] = (0, import_react2.useState)("");
+      const [sortBy, setSortBy] = (0, import_react2.useState)(() => readSortState().models);
+      const [providerSortBy, setProviderSortBy] = (0, import_react2.useState)(() => readSortState().providers);
+      const [chosen, setChosen] = (0, import_react2.useState)(null);
+      (0, import_react2.useEffect)(() => {
         writeSortState({ models: sortBy, providers: providerSortBy });
       }, [sortBy, providerSortBy]);
-      const modelRefs = (0, import_react.useRef)(/* @__PURE__ */ new Map());
+      const modelRefs = (0, import_react2.useRef)(/* @__PURE__ */ new Map());
+      const pendingClick = (0, import_react2.useRef)(null);
+      (0, import_react2.useEffect)(() => () => {
+        if (pendingClick.current !== null) clearTimeout(pendingClick.current.timer);
+      }, []);
+      const activate = (key, single, double) => {
+        const pending = pendingClick.current;
+        if (pending !== null && pending.key === key) {
+          clearTimeout(pending.timer);
+          pendingClick.current = null;
+          double();
+          return;
+        }
+        if (pending !== null) {
+          clearTimeout(pending.timer);
+          pendingClick.current = null;
+          pending.single();
+        }
+        const timer = setTimeout(() => {
+          pendingClick.current = null;
+          single();
+        }, 250);
+        pendingClick.current = { key, timer, single };
+      };
       const cycleSort = (key) => {
         setSortBy((prev) => {
           if (prev === `${key}-asc`) return `${key}-desc`;
@@ -259,22 +376,22 @@ window.__ModuleLoader__.load({
       const providerDirection = providerSortBy === SORT_PROVIDER_ASC ? "asc" : providerSortBy === SORT_PROVIDER_DESC ? "desc" : "default";
       const nameDirection = sortBy === "name-asc" ? "asc" : sortBy === "name-desc" ? "desc" : "default";
       const rateDirection = sortBy === "rate-asc" ? "asc" : sortBy === "rate-desc" ? "desc" : "default";
-      const shown = (0, import_react.useMemo)(
+      const shown = (0, import_react2.useMemo)(
         () => sortGroups(filterGroups(groups ?? [], query), sortBy, providerSortBy),
         [groups, query, sortBy, providerSortBy]
       );
       const activeProviderId = resolveProvider(shown, chosen, current);
       const activeGroup = shown.find((group) => group.id === activeProviderId);
-      const busy = pending !== null || status === "selecting";
-      const loading = status === "loading" || status === "idle";
-      const failed = status === "error";
-      (0, import_react.useEffect)(() => {
+      const hasGroups = shown.length > 0;
+      const loading = !hasGroups && (status === "loading" || status === "idle");
+      const failed = !hasGroups && status === "error";
+      (0, import_react2.useEffect)(() => {
         if (current === null) return;
         const row = modelRefs.current.get(current.model);
         row?.scrollIntoView({ block: "nearest" });
       }, [current, activeProviderId, shown]);
-      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "ms-root", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "ms-root", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
           "input",
           {
             className: "ms-search",
@@ -289,9 +406,9 @@ window.__ModuleLoader__.load({
             }
           }
         ),
-        failed ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "ms-cols", "aria-hidden": "true" }) : loading ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "ms-empty", children: t("loading") }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "ms-cols", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "ms-col-wrap ms-col-wrap-providers", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "ms-col-head", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+        failed ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "ms-cols", "aria-hidden": "true" }) : loading ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "ms-empty", children: t("loading") }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "ms-cols", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "ms-col-wrap ms-col-wrap-providers", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "ms-col-head", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
               "button",
               {
                 type: "button",
@@ -302,11 +419,11 @@ window.__ModuleLoader__.load({
                 children: [
                   t("providers"),
                   " ",
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "ms-sort-hint", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SortNameIcon, { direction: providerDirection }) })
+                  /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "ms-sort-hint", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(SortNameIcon, { direction: providerDirection }) })
                 ]
               }
             ) }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "ms-col ms-col-providers", role: "listbox", "aria-label": t("providers"), children: shown.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "ms-empty", children: t("empty") }) : shown.map((group) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "ms-col ms-col-providers", role: "listbox", "aria-label": t("providers"), children: shown.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "ms-empty", children: t("empty") }) : shown.map((group) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
               "button",
               {
                 type: "button",
@@ -315,14 +432,14 @@ window.__ModuleLoader__.load({
                 className: "ms-item",
                 title: group.name,
                 onClick: () => setChosen(group.id),
-                children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "ms-name", children: group.name })
+                children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "ms-name", children: group.name })
               },
               group.id
             )) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "ms-col-wrap ms-col-wrap-models", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "ms-col-head ms-col-head-models", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "ms-col-wrap ms-col-wrap-models", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "ms-col-head ms-col-head-models", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
                 "button",
                 {
                   type: "button",
@@ -333,11 +450,11 @@ window.__ModuleLoader__.load({
                   children: [
                     t("colName"),
                     " ",
-                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "ms-sort-hint", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SortNameIcon, { direction: nameDirection }) })
+                    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "ms-sort-hint", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(SortNameIcon, { direction: nameDirection }) })
                   ]
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+              /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
                 "button",
                 {
                   type: "button",
@@ -348,30 +465,46 @@ window.__ModuleLoader__.load({
                   children: [
                     t("colRate"),
                     " ",
-                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "ms-sort-hint", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SortBarsIcon, { direction: rateDirection }) })
+                    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "ms-sort-hint", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(SortBarsIcon, { direction: rateDirection }) })
                   ]
                 }
               )
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "ms-col ms-col-models", role: "listbox", "aria-label": t("models"), children: activeGroup === void 0 || activeGroup.models.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "ms-empty", children: t("empty") }) : activeGroup.models.map((model) => {
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "ms-col ms-col-models", role: "listbox", "aria-label": t("models"), children: activeGroup === void 0 || activeGroup.models.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "ms-empty", children: t("empty") }) : activeGroup.models.map((model) => {
               const selected = current !== null && current.provider === activeGroup.id && current.model === model.id;
-              return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+              return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
                 "button",
                 {
                   type: "button",
                   role: "option",
                   "aria-selected": selected,
-                  disabled: busy || locked,
+                  disabled: locked,
                   className: "ms-item",
                   title: model.description ?? model.name,
                   ref: (node) => {
                     if (node === null) modelRefs.current.delete(model.id);
                     else modelRefs.current.set(model.id, node);
                   },
-                  onClick: () => onChoose(activeGroup.id, model),
+                  onClick: () => activate(
+                    `model:${model.id}`,
+                    () => onChoose(activeGroup.id, model, false),
+                    () => onChoose(activeGroup.id, model, true)
+                  ),
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "ms-name", children: model.name }),
-                    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "ms-rate", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "ms-label", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                      ModelLabel,
+                      {
+                        slots,
+                        locale,
+                        sessionId,
+                        provider: { id: activeGroup.id, name: activeGroup.name },
+                        model,
+                        placement: "option",
+                        selected,
+                        resolveText
+                      }
+                    ) }),
+                    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "ms-rate", children: [
                       multiplierOf(model),
                       "\xD7"
                     ] })
@@ -382,22 +515,28 @@ window.__ModuleLoader__.load({
             }) })
           ] })
         ] }),
-        effort.choices.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "ms-footer", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "ms-setting-label", children: t("effortLabel") }),
-          effort.choices.map((choice) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-            "button",
-            {
-              type: "button",
-              className: choice.effort === effort.effective ? "ms-btn ms-on" : "ms-btn",
-              "aria-pressed": choice.effort === effort.effective,
-              disabled: busy || locked || current === null,
-              onClick: () => onEffort(choice.effort),
-              children: choice.label
-            },
-            choice.key
-          ))
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "ms-current", title: current === null ? void 0 : `${current.provider} / ${current.model}`, children: current === null ? t("none") : `${current.provider} / ${current.model}` })
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "ms-footer", children: [
+          effort.choices.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "ms-setting-label", children: t("effortLabel") }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "ms-segmented", role: "group", "aria-label": t("effortLabel"), children: effort.choices.map((choice) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+              "button",
+              {
+                type: "button",
+                className: choice.effort === effort.effective ? "ms-seg ms-on" : "ms-seg",
+                "aria-pressed": choice.effort === effort.effective,
+                disabled: locked || current === null,
+                onClick: () => activate(
+                  `effort:${choice.key}`,
+                  () => onEffort(choice.effort, false),
+                  () => onEffort(choice.effort, true)
+                ),
+                children: choice.label
+              },
+              choice.key
+            )) })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "ms-current", title: current === null ? void 0 : `${current.provider} / ${current.model}`, children: current === null ? t("none") : `${current.provider} / ${current.model}` })
+        ] })
       ] });
     }
 
@@ -446,7 +585,7 @@ window.__ModuleLoader__.load({
       min-width: min(240px, calc(100vw - 24px));
       max-width: min(620px, calc(100vw - 24px));
       max-height: min(600px, calc(100dvh - 96px));
-      overflow: hidden; padding: 4px; border: 0;
+      overflow: hidden; padding: 6px; border: 0;
       --dsw-elevation-stroke-color: var(--dsw-alias-border-l1);
       box-shadow: var(--dsw-elevation-prominent);
       color: var(--dsw-alias-label-primary);
@@ -458,7 +597,11 @@ window.__ModuleLoader__.load({
      * is not a list row, so the view switch and the gear match the footer controls. */
     .ms-viewbar { display: flex; align-items: center; gap: 6px; flex: none; padding: 2px 2px 0;
       font-size: 12px; line-height: 18px; }
-    .ms-gear-btn { margin-left: auto; display: inline-flex; align-items: center; gap: 6px;
+    /* The title holds the left edge; both actions sit together on the right. */
+    .ms-viewbar-label { margin-right: auto; font-size: 14px; line-height: 20px; }
+    .ms-viewbar-actions { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+    .ms-viewbar-btn { display: inline-flex; align-items: center; gap: 6px; }
+    .ms-gear-btn { display: inline-flex; align-items: center; gap: 6px;
       padding: 2px 9px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 5px;
       background: transparent; color: inherit; cursor: pointer; font: inherit;
       font-size: 12px; line-height: 18px; }
@@ -516,21 +659,37 @@ window.__ModuleLoader__.load({
     .ms-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .ms-rate { margin-left:auto; font-variant-numeric:tabular-nums; opacity:.75; font-size:12px; line-height:18px; flex:none; }
     .ms-empty { padding:12px 8px; text-align:center; color:var(--dsw-alias-label-secondary); font-size:12px; line-height:18px; }
-    .ms-footer { display:flex; align-items:center; gap:6px; flex:none; color:var(--dsw-alias-label-secondary); font-size:12px; line-height:18px; }
+    .ms-footer { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; flex:none; min-width:0; color:var(--dsw-alias-label-secondary); font-size:12px; line-height:18px; }
+    /* Effort choices: one capsule divided by single vertical rules; the row wraps
+     * the whole capsule instead of squeezing it. */
+    .ms-segmented { display:inline-flex; flex:none; box-sizing:border-box; height:24px; max-width:100%; border:1px solid var(--dsw-alias-border-l1); border-radius:999px; overflow:hidden; }
+    .ms-seg { flex:none; display:inline-flex; align-items:center; margin:0; padding:0 11px; border:0; border-left:1px solid var(--dsw-alias-border-l1); background:transparent; color:inherit; cursor:pointer; font:inherit; font-size:12px; line-height:20px; white-space:nowrap; transition:background-color .12s ease; }
+    .ms-seg:first-child { border-left:0; }
+    .ms-seg:hover:not(:disabled) { background:var(--dsw-alias-bg-layer-2); }
+    .ms-seg.ms-on { background:var(--dsw-alias-brand-primary); color:var(--dsw-alias-bg-base); }
+    .ms-seg:disabled { opacity:.45; cursor:default; }
+    /* Dialog actions sit at the right edge of their row, wrapping as a unit. */
+    .ms-actions-right { margin-left:auto; }
     /* Setting captions match the shipped SettingsRow title (14px/20px). */
     .ms-setting-label { font-size:14px; line-height:20px; }
     .ms-btn { padding:2px 9px; border:1px solid var(--dsw-alias-border-l1); border-radius:5px; background:transparent; color:inherit; cursor:pointer; font:inherit; font-size:12px; line-height:18px; }
     .ms-btn:hover { background:var(--dsw-alias-bg-layer-2); }
     .ms-btn.ms-on { border-color:var(--dsw-alias-brand-primary); color:var(--dsw-alias-brand-primary); }
-    .ms-current { margin:0; margin-left:auto; min-width:0; opacity:.7; font-size:12px; line-height:18px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .ms-current { margin:0 0 0 auto; flex:0 1 auto; min-width:14ch; max-width:100%; opacity:.7; font-size:12px; line-height:18px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .ms-gear { display:flex; align-items:center; gap:8px; width:100%; padding:6px 10px; border:0; background:transparent; color:inherit; cursor:pointer; border-radius:4px; font:inherit; }
     .ms-gear:hover { background:var(--dsw-alias-bg-layer-2); }
     .ms-gear:disabled { opacity:.45; cursor:default; }
     .ms-warn { margin:0; padding:6px 8px; border-radius:5px; background:var(--dsw-alias-interactive-bg-hover-danger); color:var(--dsw-alias-state-error-primary); font-size:12px; line-height:18px; }
     .ms-selected { background:var(--dsw-alias-interactive-bg-selected, var(--dsw-alias-brand-primary)); }
     .ms-check { margin-left:auto; display:inline-flex; flex:none; align-items:center; }
-    .ms-badge { margin-right:2px; }
-    .ms-team { display:flex; flex-direction:column; gap:4px; flex:none; padding-top:6px; border-top:1px solid var(--dsw-alias-border-l1); }
+    .ms-badge { flex:none; }
+    /* Hosts a slot-provided label (name, rate, load icon) and keeps the row's own
+     * rate column at the right edge; the label truncates instead of pushing it out. */
+    .ms-label { display:flex; align-items:center; gap:6px; flex:1 1 auto; min-width:0; overflow:hidden; }
+    .ms-label > span { min-width:0; }
+    /* Same 2px inline inset as .ms-root so the teamwork label starts on the same
+     * x as the reasoning label inside the panel above it. */
+    .ms-team { display:flex; flex-direction:column; gap:4px; flex:none; padding:6px 2px 0; border-top:1px solid var(--dsw-alias-border-l1); }
     .ms-team-row { display:flex; align-items:center; gap:6px; }
     .ms-team-label { font-weight:400; font-size:14px; line-height:20px; }
     .ms-team-note { margin-left:auto; opacity:.7; font-size:12px; line-height:18px; }
@@ -556,25 +715,25 @@ window.__ModuleLoader__.load({
     `;
 
     // src/GearOption.jsx
-    var import_client = require("@deepseek-ai/dsh-client-ui-primitives/client");
-    var import_jsx_runtime2 = require("react/jsx-runtime");
+    var import_client2 = require("@deepseek-ai/dsh-client-ui-primitives/client");
+    var import_jsx_runtime3 = require("react/jsx-runtime");
     function GearIcon() {
-      return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_client.IconSettingsOutlineRegular, { size: 14, "aria-hidden": "true" });
+      return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_client2.IconSettingsOutlineRegular, { size: 14, "aria-hidden": "true" });
     }
 
     // src/team.jsx
-    var import_react3 = require("react");
-    var import_client2 = require("@deepseek-ai/dsh-client-ui-primitives/client");
+    var import_react4 = require("react");
+    var import_client3 = require("@deepseek-ai/dsh-client-ui-primitives/client");
 
     // src/InfoTip.jsx
-    var import_react2 = require("react");
-    var import_jsx_runtime3 = require("react/jsx-runtime");
+    var import_react3 = require("react");
+    var import_jsx_runtime4 = require("react/jsx-runtime");
     function InfoTip({ text, label, t }) {
-      const [open, setOpen] = (0, import_react2.useState)(false);
-      const wrapRef = (0, import_react2.useRef)(null);
-      const tipId = (0, import_react2.useId)();
-      const close = (0, import_react2.useCallback)(() => setOpen(false), []);
-      (0, import_react2.useEffect)(() => {
+      const [open, setOpen] = (0, import_react3.useState)(false);
+      const wrapRef = (0, import_react3.useRef)(null);
+      const tipId = (0, import_react3.useId)();
+      const close = (0, import_react3.useCallback)(() => setOpen(false), []);
+      (0, import_react3.useEffect)(() => {
         if (!open) return void 0;
         const onPointerDown = (event) => {
           if (wrapRef.current !== null && !wrapRef.current.contains(event.target)) close();
@@ -592,8 +751,8 @@ window.__ModuleLoader__.load({
           document.removeEventListener("keydown", onKeyDown, true);
         };
       }, [open, close]);
-      return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "ms-info-wrap", ref: wrapRef, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "ms-info-wrap", ref: wrapRef, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
           "button",
           {
             type: "button",
@@ -602,10 +761,10 @@ window.__ModuleLoader__.load({
             "aria-expanded": open,
             "aria-describedby": open ? tipId : void 0,
             onClick: () => setOpen((value) => !value),
-            children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("svg", { viewBox: "0 0 16 16", width: "14", height: "14", "aria-hidden": "true", focusable: "false", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("circle", { cx: "8", cy: "8", r: "6.4", fill: "none", stroke: "currentColor", strokeWidth: "1.3" }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("circle", { cx: "8", cy: "4.9", r: "0.85", fill: "currentColor" }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+            children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("svg", { viewBox: "0 0 16 16", width: "14", height: "14", "aria-hidden": "true", focusable: "false", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("circle", { cx: "8", cy: "8", r: "6.4", fill: "none", stroke: "currentColor", strokeWidth: "1.3" }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("circle", { cx: "8", cy: "4.9", r: "0.85", fill: "currentColor" }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
                 "path",
                 {
                   d: "M8 7.1v4.2",
@@ -617,15 +776,15 @@ window.__ModuleLoader__.load({
             ] })
           }
         ),
-        open && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "ms-tip", id: tipId, role: "tooltip", children: [
+        open && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "ms-tip", id: tipId, role: "tooltip", children: [
           text,
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "ms-tip-close", onClick: close, "aria-label": t("tipClose"), children: "\xD7" })
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", className: "ms-tip-close", onClick: close, "aria-label": t("tipClose"), children: "\xD7" })
         ] })
       ] });
     }
 
     // src/team.jsx
-    var import_jsx_runtime4 = require("react/jsx-runtime");
+    var import_jsx_runtime5 = require("react/jsx-runtime");
     function TeamRow({
       useProjection,
       useSession,
@@ -642,9 +801,9 @@ window.__ModuleLoader__.load({
       );
       const mode = useProjection("agentTeam");
       const modelSelection = useProjection("modelSelection");
-      const [pending, setPending] = (0, import_react3.useState)(false);
-      const [confirming, setConfirming] = (0, import_react3.useState)(false);
-      const save = (0, import_react3.useCallback)((enabled) => {
+      const [pending, setPending] = (0, import_react4.useState)(false);
+      const [confirming, setConfirming] = (0, import_react4.useState)(false);
+      const save = (0, import_react4.useCallback)((enabled) => {
         if (setTeamMode === void 0) return;
         setPending(true);
         setConfirming(false);
@@ -659,7 +818,7 @@ window.__ModuleLoader__.load({
           }
         ).finally(() => setPending(false));
       }, [setTeamMode, sessionId, reportFailure, t]);
-      const request = (0, import_react3.useCallback)((next) => {
+      const request = (0, import_react4.useCallback)((next) => {
         if (!next && modelSelection !== void 0 && modelSelection.lastUsed !== null) {
           setConfirming(true);
           return;
@@ -668,12 +827,12 @@ window.__ModuleLoader__.load({
       }, [modelSelection, save]);
       if (addressedChild || listedChild || mode === void 0) return null;
       const disabled = locked || pending || modelSelection === void 0;
-      return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "ms-team", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "ms-team-row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "ms-team-label", children: t("teamLabel") }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(InfoTip, { text: t("teamDescription"), label: t("teamAbout"), t }),
-          setTeamMode === void 0 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "ms-team-note", children: t("teamUnavailable") }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
-            import_client2.Switch,
+      return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "ms-team", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "ms-team-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "ms-team-label", children: t("teamLabel") }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(InfoTip, { text: t("teamDescription"), label: t("teamAbout"), t }),
+          setTeamMode === void 0 ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "ms-team-note", children: t("teamUnavailable") }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+            import_client3.Switch,
             {
               checked: mode.enabled,
               disabled,
@@ -682,11 +841,11 @@ window.__ModuleLoader__.load({
             }
           )
         ] }),
-        confirming && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "ms-team-confirm", role: "alertdialog", "aria-label": t("teamDisableTitle"), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "ms-team-desc", children: t("teamDisableDescription") }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "ms-team-desc", children: t("teamDisableWarning") }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "ms-footer", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+        confirming && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "ms-team-confirm", role: "alertdialog", "aria-label": t("teamDisableTitle"), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "ms-team-desc", children: t("teamDisableDescription") }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "ms-team-desc", children: t("teamDisableWarning") }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "ms-footer ms-actions-right", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
               "button",
               {
                 type: "button",
@@ -695,7 +854,7 @@ window.__ModuleLoader__.load({
                 children: t("teamDisableCancel")
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
               "button",
               {
                 type: "button",
@@ -711,9 +870,12 @@ window.__ModuleLoader__.load({
     }
 
     // src/ModelSeat.jsx
-    var import_jsx_runtime5 = require("react/jsx-runtime");
+    var import_jsx_runtime6 = require("react/jsx-runtime");
     function cx(...parts) {
       return parts.filter(Boolean).join(" ");
+    }
+    function MenuLinesIcon() {
+      return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("svg", { viewBox: "0 0 16 16", width: "14", height: "14", fill: "none", stroke: "currentColor", strokeWidth: "1.4", strokeLinecap: "round", "aria-hidden": "true", focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("path", { d: "M2.5 4.5h11M2.5 8h11M2.5 11.5h11" }) });
     }
     function ModelSeat({
       locked,
@@ -722,6 +884,8 @@ window.__ModuleLoader__.load({
       load,
       select,
       resolveText,
+      slots,
+      locale,
       useDocumentPortal,
       useProjection,
       useSession,
@@ -732,32 +896,32 @@ window.__ModuleLoader__.load({
       openSettings,
       setMode
     }) {
-      const state = (0, import_react4.useSyncExternalStore)(
+      const state = (0, import_react5.useSyncExternalStore)(
         (fn) => directory.subscribe(fn),
         () => directory.getSnapshot()
       );
-      const setTeamMode = (0, import_react4.useSyncExternalStore)(
+      const setTeamMode = (0, import_react5.useSyncExternalStore)(
         (fn) => team.subscribe(fn),
         () => team.getSnapshot()
       );
       const Portal = useDocumentPortal();
-      const id = (0, import_react4.useId)();
-      const anchorStyle = (0, import_react4.useMemo)(
+      const id = (0, import_react5.useId)();
+      const anchorStyle = (0, import_react5.useMemo)(
         () => ({ "--ms-anchor": `--ms-${id.replace(/[^\w-]/g, "")}` }),
         [id]
       );
-      const rootRef = (0, import_react4.useRef)(null);
-      const triggerRef = (0, import_react4.useRef)(null);
-      const menuRef = (0, import_react4.useRef)(null);
-      const [open, setOpen] = (0, import_react4.useState)(false);
-      const [selectionFocus, setSelectionFocus] = (0, import_react4.useState)(false);
-      const [toast, setToast] = (0, import_react4.useState)(null);
-      const toastSeq = (0, import_react4.useRef)(0);
-      const lastAction = (0, import_react4.useRef)("load");
+      const rootRef = (0, import_react5.useRef)(null);
+      const triggerRef = (0, import_react5.useRef)(null);
+      const menuRef = (0, import_react5.useRef)(null);
+      const [open, setOpen] = (0, import_react5.useState)(false);
+      const [selectionFocus, setSelectionFocus] = (0, import_react5.useState)(false);
+      const [toast, setToast] = (0, import_react5.useState)(null);
+      const toastSeq = (0, import_react5.useRef)(0);
+      const lastAction = (0, import_react5.useRef)("load");
       const groups = state.groups ?? [];
       const current = state.current ?? null;
-      const entry = (0, import_react4.useMemo)(() => currentEntry(groups, current), [groups, current]);
-      const effort = (0, import_react4.useMemo)(
+      const entry = (0, import_react5.useMemo)(() => currentEntry(groups, current), [groups, current]);
+      const effort = (0, import_react5.useMemo)(
         () => effortState(entry, current, state.retainedEffort, t),
         [entry, current, state.retainedEffort, t]
       );
@@ -765,15 +929,15 @@ window.__ModuleLoader__.load({
       const modelName = current === null ? t("triggerFallback") : entry?.model.name ?? t("triggerFallback");
       const triggerLabel = effort.label === void 0 ? modelName : `${modelName} \xB7 ${effort.label}`;
       const triggerAria = current === null ? t("triggerSelectAria") : t("triggerAria", { model: modelName, effort: effort.label ?? "" });
-      const dismissToast = (0, import_react4.useCallback)(() => setToast(null), []);
-      const reportFailure = (0, import_react4.useCallback)((message) => {
+      const dismissToast = (0, import_react5.useCallback)(() => setToast(null), []);
+      const reportFailure = (0, import_react5.useCallback)((message) => {
         toastSeq.current += 1;
         setToast({ seq: toastSeq.current, text: message });
       }, []);
-      (0, import_react4.useEffect)(() => {
+      (0, import_react5.useEffect)(() => {
         if (open) load();
       }, [open, load]);
-      (0, import_react4.useEffect)(() => {
+      (0, import_react5.useEffect)(() => {
         if (!open) return void 0;
         const closeOutside = (event) => {
           if (rootRef.current?.contains(event.target) === true) return;
@@ -787,28 +951,26 @@ window.__ModuleLoader__.load({
           document.removeEventListener("mousedown", closeOutside);
         };
       }, [open]);
-      const closeAfterSelection = (0, import_react4.useCallback)(() => {
+      const closeAfterSelection = (0, import_react5.useCallback)(() => {
         setOpen(false);
         setSelectionFocus(true);
         triggerRef.current?.focus();
       }, []);
-      const switchToNative = (0, import_react4.useCallback)(() => {
+      const switchToNative = (0, import_react5.useCallback)(() => {
         setOpen(false);
         triggerRef.current?.focus();
         if (typeof setMode === "function") setMode("native");
       }, [setMode]);
-      const openSettingsAndClose = (0, import_react4.useCallback)(() => {
+      const openSettingsAndClose = (0, import_react5.useCallback)(() => {
         setOpen(false);
         triggerRef.current?.focus();
         openSettings();
       }, [openSettings]);
-      const submit = (0, import_react4.useCallback)(async (selection) => {
+      const submit = (0, import_react5.useCallback)(async (selection, close) => {
         lastAction.current = "select";
-        setSelectionFocus(true);
-        triggerRef.current?.focus();
         const result = await select(selection);
         if (result === void 0 || result.ok) {
-          closeAfterSelection();
+          if (close) closeAfterSelection();
           return;
         }
         const { error } = result;
@@ -816,38 +978,38 @@ window.__ModuleLoader__.load({
           error?.code === "session/writer-held" ? t("errorInUse") : t("errorAction", { message: `${error?.code ?? "error"}: ${error?.message ?? ""}` })
         );
       }, [select, closeAfterSelection, reportFailure, t]);
-      const chooseModel = (0, import_react4.useCallback)((providerId, model) => {
+      const chooseModel = (0, import_react5.useCallback)((providerId, model, close = false) => {
         const modelEffort = model.reasoning?.defaultEffort;
         void submit({
           provider: providerId,
           model: model.id,
           ...modelEffort === void 0 ? {} : { reasoningEffort: modelEffort }
-        });
+        }, close);
       }, [submit]);
-      const chooseEffort = (0, import_react4.useCallback)((level) => {
+      const chooseEffort = (0, import_react5.useCallback)((level, close = false) => {
         if (current === null) return;
         void submit({
           provider: current.provider,
           model: current.model,
           ...level === void 0 ? {} : { reasoningEffort: level }
-        });
+        }, close);
       }, [current, submit]);
-      const onRootKeyDown = (0, import_react4.useCallback)((event) => {
+      const onRootKeyDown = (0, import_react5.useCallback)((event) => {
         if (event.key === "Escape") {
           event.stopPropagation();
           setOpen(false);
           triggerRef.current?.focus();
         }
       }, []);
-      const retry = (0, import_react4.useCallback)(() => {
+      const retry = (0, import_react5.useCallback)(() => {
         lastAction.current = "load";
         load();
       }, [load]);
       const failText = state.error === null ? null : t("errorAction", { message: state.error });
-      return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { ref: rootRef, className: "ms-seat", onKeyDown: onRootKeyDown, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("style", { children: SEAT_CSS }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("style", { children: CSS }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
+      return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { ref: rootRef, className: "ms-seat", onKeyDown: onRootKeyDown, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("style", { children: SEAT_CSS }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("style", { children: CSS }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
           "button",
           {
             ref: triggerRef,
@@ -871,11 +1033,23 @@ window.__ModuleLoader__.load({
               }
             },
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(import_client3.IconDataOutlineRegular, { className: "ms-trigger-icon", size: 16 }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "ms-trigger-label", children: modelName }),
-              effort.label !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "ms-trigger-effort", children: effort.label }),
-              busy ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(import_client3.StateDot, { state: "ongoing" }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
-                import_client3.IconChevronDownOutlineRegular,
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(import_client4.IconDataOutlineRegular, { className: "ms-trigger-icon", size: 16 }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "ms-trigger-label", children: entry === null ? modelName : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+                ModelLabel,
+                {
+                  slots,
+                  locale,
+                  sessionId,
+                  provider: { id: entry.group.id, name: entry.group.name },
+                  model: entry.model,
+                  placement: "trigger",
+                  selected: true,
+                  resolveText
+                }
+              ) }),
+              effort.label !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "ms-trigger-effort", children: effort.label }),
+              busy ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(import_client4.StateDot, { state: "ongoing" }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+                import_client4.IconChevronDownOutlineRegular,
                 {
                   className: cx("ms-chevron", open && "ms-chevron-open")
                 }
@@ -883,8 +1057,8 @@ window.__ModuleLoader__.load({
             ]
           }
         ),
-        open && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Portal, { children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
-          import_client3.MenuSurface,
+        open && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Portal, { children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
+          import_client4.MenuSurface,
           {
             ref: menuRef,
             "data-model-menu": "",
@@ -901,47 +1075,56 @@ window.__ModuleLoader__.load({
               }
             },
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "ms-viewbar", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
-                  "button",
-                  {
-                    type: "button",
-                    className: "ms-btn",
-                    onClick: switchToNative,
-                    title: t("switchToNativeTitle"),
-                    children: t("switchToNative")
-                  }
-                ),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("button", { type: "button", className: "ms-gear-btn", onClick: openSettingsAndClose, title: t("gear"), children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(GearIcon, {}),
-                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: t("gear") })
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "ms-viewbar", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "ms-viewbar-label", children: t("menuAria") }),
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "ms-viewbar-actions", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
+                    "button",
+                    {
+                      type: "button",
+                      className: "ms-btn ms-viewbar-btn",
+                      onClick: switchToNative,
+                      title: t("switchToNativeTitle"),
+                      children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(MenuLinesIcon, {}),
+                        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: t("switchToNative") })
+                      ]
+                    }
+                  ),
+                  /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { type: "button", className: "ms-gear-btn", onClick: openSettingsAndClose, title: t("gear"), children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(GearIcon, {}),
+                    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: t("gear") })
+                  ] })
                 ] })
               ] }),
-              lastAction.current === "load" && failText !== null && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { className: "ms-warn", children: [
+              lastAction.current === "load" && failText !== null && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "ms-warn", children: [
                 failText,
                 " ",
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: "ms-btn", onClick: retry, children: t("retry") })
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "ms-btn", onClick: retry, children: t("retry") })
               ] }),
-              (state.failures ?? []).map((failure) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { className: "ms-warn", children: [
+              (state.failures ?? []).map((failure) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "ms-warn", children: [
                 failure.name,
                 ": ",
                 failure.message
               ] }, failure.id)),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
                 CascadePanel,
                 {
                   groups,
                   current,
                   status: state.status,
-                  pending: state.pending,
                   locked,
                   effort,
                   t,
+                  resolveText,
+                  slots,
+                  locale,
+                  sessionId,
                   onChoose: chooseModel,
                   onEffort: chooseEffort
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
                 TeamRow,
                 {
                   useProjection,
@@ -957,11 +1140,11 @@ window.__ModuleLoader__.load({
             ]
           }
         ) }),
-        toast !== null && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
-          import_client3.Toast,
+        toast !== null && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+          import_client4.Toast,
           {
             text: toast.text,
-            icon: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(import_client3.IconWarningOutlineRegular, {}),
+            icon: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(import_client4.IconWarningOutlineRegular, {}),
             anchor: rootRef.current?.closest("[data-composer-card]") ?? null,
             onDone: dismissToast
           },
@@ -1001,7 +1184,7 @@ window.__ModuleLoader__.load({
         menuAria: "Model selection",
         switchToNative: "Default panel",
         switchToNativeTitle: "Switch to the default model panel",
-        nativeBack: "Back to cascading selector",
+        nativeBack: "Cascading selector",
         effortLabel: "Reasoning:",
         effortDefault: "Provider default",
         teamLabel: "Agent teamwork",
@@ -1045,7 +1228,7 @@ window.__ModuleLoader__.load({
         menuAria: "\u6A21\u578B\u9009\u62E9",
         switchToNative: "\u9ED8\u8BA4\u9762\u677F",
         switchToNativeTitle: "\u5207\u6362\u5230\u9ED8\u8BA4\u6A21\u578B\u9762\u677F",
-        nativeBack: "\u8FD4\u56DE\u7EA7\u8054\u9009\u62E9\u5668",
+        nativeBack: "\u7EA7\u8054\u9009\u62E9\u5668",
         effortLabel: "\u63A8\u7406\u7B49\u7EA7\uFF1A",
         effortDefault: "\u8DDF\u968F\u63D0\u4F9B\u5546\u9ED8\u8BA4",
         teamLabel: "\u667A\u80FD\u4F53\u56E2\u961F\u534F\u4F5C",
@@ -1064,7 +1247,7 @@ window.__ModuleLoader__.load({
     };
 
     // src/client.jsx
-    var import_jsx_runtime6 = require("react/jsx-runtime");
+    var import_jsx_runtime7 = require("react/jsx-runtime");
     var MODE_KEY = "model-selector:display-mode";
     var MODE_DEFAULT = "cascade";
     function readMode() {
@@ -1122,21 +1305,30 @@ window.__ModuleLoader__.load({
         }
       };
     }
+    function PluginIcon() {
+      return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("svg", { viewBox: "0 0 36 36", width: "16", height: "16", fill: "none", "aria-hidden": "true", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("rect", { x: "4", y: "7", width: "12", height: "22", rx: "2.5", stroke: "currentColor", strokeWidth: "2" }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("rect", { x: "20", y: "7", width: "12", height: "22", rx: "2.5", stroke: "currentColor", strokeWidth: "2" }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d: "M7 13h6M7 17h6M7 21h4", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", opacity: "0.75" }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("circle", { cx: "26", cy: "13", r: "2.4", fill: "currentColor" }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d: "M23 19h6M23 23h6", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", opacity: "0.75" })
+      ] });
+    }
     function NativeSwitchRow({ t, dismiss, mode, setDisplayMode }) {
       const translate = typeof t === "function" ? t : (key) => key;
-      const subscribeMode = (0, import_react5.useCallback)(
+      const subscribeMode = (0, import_react6.useCallback)(
         (listener) => mode?.subscribe(listener) ?? (() => {
         }),
         [mode]
       );
-      const getMode = (0, import_react5.useCallback)(() => mode?.getSnapshot() ?? "cascade", [mode]);
-      const currentMode = (0, import_react5.useSyncExternalStore)(subscribeMode, getMode, getMode);
+      const getMode = (0, import_react6.useCallback)(() => mode?.getSnapshot() ?? "cascade", [mode]);
+      const currentMode = (0, import_react6.useSyncExternalStore)(subscribeMode, getMode, getMode);
       if (currentMode !== "native") return null;
-      return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "ms-native-action", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("style", { children: NATIVE_ROW_CSS }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("style", { children: SEAT_CSS }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("style", { children: CSS }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
+      return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "ms-native-action", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("style", { children: NATIVE_ROW_CSS }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("style", { children: SEAT_CSS }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("style", { children: CSS }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
           "button",
           {
             type: "button",
@@ -1147,8 +1339,8 @@ window.__ModuleLoader__.load({
               if (typeof setDisplayMode === "function") setDisplayMode("cascade");
             },
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "ms-native-glyph", "aria-hidden": "true", children: "\u2630" }),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: translate("nativeBack") })
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "ms-native-glyph", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(PluginIcon, {}) }),
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: translate("nativeBack") })
             ]
           }
         )
@@ -1171,7 +1363,7 @@ window.__ModuleLoader__.load({
     };
     var openSettingsRef = null;
     function SettingsNoticeSentinel({ openSettings }) {
-      (0, import_react5.useEffect)(() => {
+      (0, import_react6.useEffect)(() => {
         openSettingsRef = openSettings;
         return () => {
           if (openSettingsRef === openSettings) openSettingsRef = null;
@@ -1245,6 +1437,8 @@ window.__ModuleLoader__.load({
                 resolveText: (text) => ctx.locale.resolveText(text),
                 select: (selection) => available ? directory.select(selection) : Promise.resolve(void 0),
                 openSettings: openModelSettings,
+                slots: ctx.slots,
+                locale: ctx.locale,
                 team: teamStore,
                 mode: modeStore,
                 setMode: (value) => modeStore.set(value)

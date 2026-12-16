@@ -56,21 +56,37 @@ export const CSS = `
 .ms-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .ms-rate { margin-left:auto; font-variant-numeric:tabular-nums; opacity:.75; font-size:12px; line-height:18px; flex:none; }
 .ms-empty { padding:12px 8px; text-align:center; color:var(--dsw-alias-label-secondary); font-size:12px; line-height:18px; }
-.ms-footer { display:flex; align-items:center; gap:6px; flex:none; color:var(--dsw-alias-label-secondary); font-size:12px; line-height:18px; }
+.ms-footer { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; flex:none; min-width:0; color:var(--dsw-alias-label-secondary); font-size:12px; line-height:18px; }
+/* Effort choices: one capsule divided by single vertical rules; the row wraps
+ * the whole capsule instead of squeezing it. */
+.ms-segmented { display:inline-flex; flex:none; box-sizing:border-box; height:24px; max-width:100%; border:1px solid var(--dsw-alias-border-l1); border-radius:999px; overflow:hidden; }
+.ms-seg { flex:none; display:inline-flex; align-items:center; margin:0; padding:0 11px; border:0; border-left:1px solid var(--dsw-alias-border-l1); background:transparent; color:inherit; cursor:pointer; font:inherit; font-size:12px; line-height:20px; white-space:nowrap; transition:background-color .12s ease; }
+.ms-seg:first-child { border-left:0; }
+.ms-seg:hover:not(:disabled) { background:var(--dsw-alias-bg-layer-2); }
+.ms-seg.ms-on { background:var(--dsw-alias-brand-primary); color:var(--dsw-alias-bg-base); }
+.ms-seg:disabled { opacity:.45; cursor:default; }
+/* Dialog actions sit at the right edge of their row, wrapping as a unit. */
+.ms-actions-right { margin-left:auto; }
 /* Setting captions match the shipped SettingsRow title (14px/20px). */
 .ms-setting-label { font-size:14px; line-height:20px; }
 .ms-btn { padding:2px 9px; border:1px solid var(--dsw-alias-border-l1); border-radius:5px; background:transparent; color:inherit; cursor:pointer; font:inherit; font-size:12px; line-height:18px; }
 .ms-btn:hover { background:var(--dsw-alias-bg-layer-2); }
 .ms-btn.ms-on { border-color:var(--dsw-alias-brand-primary); color:var(--dsw-alias-brand-primary); }
-.ms-current { margin:0; margin-left:auto; min-width:0; opacity:.7; font-size:12px; line-height:18px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ms-current { margin:0 0 0 auto; flex:0 1 auto; min-width:14ch; max-width:100%; opacity:.7; font-size:12px; line-height:18px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .ms-gear { display:flex; align-items:center; gap:8px; width:100%; padding:6px 10px; border:0; background:transparent; color:inherit; cursor:pointer; border-radius:4px; font:inherit; }
 .ms-gear:hover { background:var(--dsw-alias-bg-layer-2); }
 .ms-gear:disabled { opacity:.45; cursor:default; }
 .ms-warn { margin:0; padding:6px 8px; border-radius:5px; background:var(--dsw-alias-interactive-bg-hover-danger); color:var(--dsw-alias-state-error-primary); font-size:12px; line-height:18px; }
 .ms-selected { background:var(--dsw-alias-interactive-bg-selected, var(--dsw-alias-brand-primary)); }
 .ms-check { margin-left:auto; display:inline-flex; flex:none; align-items:center; }
-.ms-badge { margin-right:2px; }
-.ms-team { display:flex; flex-direction:column; gap:4px; flex:none; padding-top:6px; border-top:1px solid var(--dsw-alias-border-l1); }
+.ms-badge { flex:none; }
+/* Hosts a slot-provided label (name, rate, load icon) and keeps the row's own
+ * rate column at the right edge; the label truncates instead of pushing it out. */
+.ms-label { display:flex; align-items:center; gap:6px; flex:1 1 auto; min-width:0; overflow:hidden; }
+.ms-label > span { min-width:0; }
+/* Same 2px inline inset as .ms-root so the teamwork label starts on the same
+ * x as the reasoning label inside the panel above it. */
+.ms-team { display:flex; flex-direction:column; gap:4px; flex:none; padding:6px 2px 0; border-top:1px solid var(--dsw-alias-border-l1); }
 .ms-team-row { display:flex; align-items:center; gap:6px; }
 .ms-team-label { font-weight:400; font-size:14px; line-height:20px; }
 .ms-team-note { margin-left:auto; opacity:.7; font-size:12px; line-height:18px; }

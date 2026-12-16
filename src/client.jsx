@@ -117,6 +117,19 @@ function createModeStore() {
   }
 }
 
+/** The plugin's own icon artwork (icon.svg), theme-colored via currentColor. */
+function PluginIcon() {
+  return (
+    <svg viewBox="0 0 36 36" width="16" height="16" fill="none" aria-hidden="true">
+      <rect x="4" y="7" width="12" height="22" rx="2.5" stroke="currentColor" strokeWidth="2" />
+      <rect x="20" y="7" width="12" height="22" rx="2.5" stroke="currentColor" strokeWidth="2" />
+      <path d="M7 13h6M7 17h6M7 21h4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" opacity="0.75" />
+      <circle cx="26" cy="13" r="2.4" fill="currentColor" />
+      <path d="M23 19h6M23 23h6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" opacity="0.75" />
+    </svg>
+  )
+}
+
 /**
  * The row added to the shipped menu's `conversation.input.model.options` slot.
  * It is the way BACK from native mode and lives on the shipped entry, so it
@@ -153,7 +166,7 @@ function NativeSwitchRow({ t, dismiss, mode, setDisplayMode }) {
           if (typeof setDisplayMode === 'function') setDisplayMode('cascade')
         }}
       >
-        <span className="ms-native-glyph" aria-hidden="true">☰</span>
+        <span className="ms-native-glyph"><PluginIcon /></span>
         <span>{translate('nativeBack')}</span>
       </button>
     </div>
@@ -315,6 +328,8 @@ export default {
               ? directory.select(selection)
               : Promise.resolve(undefined),
             openSettings: openModelSettings,
+            slots: ctx.slots,
+            locale: ctx.locale,
             team: teamStore,
             mode: modeStore,
             setMode: (value) => modeStore.set(value),

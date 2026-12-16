@@ -110,7 +110,7 @@ export function TeamRow({
         <div className="ms-team-confirm" role="alertdialog" aria-label={t('teamDisableTitle')}>
           <p className="ms-team-desc">{t('teamDisableDescription')}</p>
           <p className="ms-team-desc">{t('teamDisableWarning')}</p>
-          <div className="ms-footer">
+          <div className="ms-footer ms-actions-right">
             <button
               type="button"
               className="ms-btn"

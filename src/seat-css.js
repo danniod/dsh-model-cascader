@@ -50,7 +50,7 @@ export const SEAT_CSS = `
   min-width: min(240px, calc(100vw - 24px));
   max-width: min(620px, calc(100vw - 24px));
   max-height: min(600px, calc(100dvh - 96px));
-  overflow: hidden; padding: 4px; border: 0;
+  overflow: hidden; padding: 6px; border: 0;
   --dsw-elevation-stroke-color: var(--dsw-alias-border-l1);
   box-shadow: var(--dsw-elevation-prominent);
   color: var(--dsw-alias-label-primary);
@@ -62,7 +62,11 @@ export const SEAT_CSS = `
  * is not a list row, so the view switch and the gear match the footer controls. */
 .ms-viewbar { display: flex; align-items: center; gap: 6px; flex: none; padding: 2px 2px 0;
   font-size: 12px; line-height: 18px; }
-.ms-gear-btn { margin-left: auto; display: inline-flex; align-items: center; gap: 6px;
+/* The title holds the left edge; both actions sit together on the right. */
+.ms-viewbar-label { margin-right: auto; font-size: 14px; line-height: 20px; }
+.ms-viewbar-actions { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.ms-viewbar-btn { display: inline-flex; align-items: center; gap: 6px; }
+.ms-gear-btn { display: inline-flex; align-items: center; gap: 6px;
   padding: 2px 9px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 5px;
   background: transparent; color: inherit; cursor: pointer; font: inherit;
   font-size: 12px; line-height: 18px; }
