@@ -2,7 +2,7 @@
  * Relative cost multipliers for the "sort by rate" control.
  *
  * DSH's model catalog carries no price or rate data (`remote.models.catalog`
- * returns only provider, model id, name, description and reasoning levels), so
+ * returns only provider, model id, name, description and effort levels), so
  * the selector has to supply its own numbers. Two sources, in order:
  *
  *   1. `RATES` below — edit this table for the routes you actually use.

@@ -1,7 +1,23 @@
 # dsh-model-cascader
 
+English | [简体中文](README.zh.md)
+
 A cascading model selector for the DSH composer's model menu.
 
+## Screenshots
+
+![Cascading model selector](docs/images/dsh-model-selector-1.png)
+
+![Switch back from the default panel](docs/images/dsh-model-selector-2.png)
+
+## Usage
+
+1. Click the model chip in the composer. The cascading panel opens on the current provider and model.
+2. Pick a provider on the left; the right pane lists that provider's models. Search filters both panes.
+3. Click the **Providers**, **Model name** or **Rate** header to sort. Each cycles ascending → descending → default; provider order is independent of model order and is remembered across sessions.
+4. **Single click** a model to apply it without closing the panel. **Double click** the same model to apply and close. Effort levels in the footer follow the same rule, so a model and its level can be changed in one visit.
+5. The gear button opens DSH's Models settings. **Default panel** switches to the shipped picker; the outlined **Cascading selector** row at the bottom of that picker switches back.
+6. The **Agent teamwork** switch at the bottom toggles teamwork for root sessions; its circled-i hint explains what it does, and turning it off asks for confirmation first.
 ## What it does
 
 This client plugin **shadows** the shipped composer model seat (`conversation.input.model`) at priority `-1`. The chip in the input box opens our panel instead of the built-in flat list. It reproduces the seat's chrome — trigger chip, portaled menu, outside-click and Escape handling — but swaps the hard-coded list for a two-pane cascade.
@@ -9,24 +25,61 @@ This client plugin **shadows** the shipped composer model seat (`conversation.in
 - **Left pane** lists providers, **right pane** the selected provider's models. Both have a fixed height with independent scrollbars.
 - On open, the right pane lands on the current session's provider and scrolls the current model into view.
 - Search filters both panes by provider/model name and id, case-insensitively.
-- The right pane sorts by **name** or **rate**; the left pane keeps catalog order. The current selection is shown alongside.
-- Clicking a model commits and closes the panel; failures keep the panel open and surface through the host toast.
-- **Free switching between panels** — a "Default panel" button in the cascade view steps aside to the shipped model selector; an outlined "Back to cascading selector" row is added to the bottom of the shipped panel's own menu to switch back. The choice is remembered in `localStorage` across sessions.
+- Sort headers cycle **ascending → descending → default**. Model name, model rate and provider order are three independent sorts, persisted in `localStorage`.
+- Model rows show the provider's own label slot (`conversation.input.model.label`) — rate hints, promo chips, load icons and other decorations registered by connection plugins — with the plugin's own rate column on the right.
+- **Single click** commits a model or effort level and keeps the panel open; **double click** on the same control commits once and closes the panel. Failures keep the panel open and surface through the host toast.
+- The effort level is a segmented capsule (single vertical rules between levels) in the footer, sharing a wrapping row with the current `provider / model` hint.
+- **Free switching between panels** — a menu-icon "Default panel" button in the view bar steps aside to the shipped model selector; an outlined "Back to cascading selector" row is added to the bottom of the shipped panel's own menu to switch back. The choice is remembered in `localStorage` across sessions.
 - **Gear button** dismisses the menu first, then opens the Models section of settings through the official `openSettings('models')` channel (captured from the `settings.notice` slot, with a shortcut fallback) — so the settings panel is never covered by the still-open menu.
-- An **agent-teamwork switch** sits below the panes — only on root sessions with the agent-team host unit mounted. Its explanation lives behind a circled-i hint (click to reveal; click again, Escape, or an outside press dismisses). Turning teamwork off in a session that has already used a model asks for inline confirmation first.
+- An **agent-teamwork switch** sits below the panes — only on root sessions with the agent-team host unit mounted. Its explanation lives behind a circled-i hint (click to reveal; click again, Escape, or an outside press dismisses). Turning teamwork off in a session that has already used a model asks for inline confirmation first, with the action buttons right-aligned.
 
 All model data and selection state ride shipped services — the shared per-session `ModelDirectory` (`ctx.modelDirectories.directoryFor`) and session projections — so the composer trigger, the session projection and this seat never disagree.
 
 ## Install
+
+### From npm
+
+In DSH, open **Plugins** → **Add plugin**, enter `dsh-model-cascader`, and confirm. Or install it through the CLI, which installs the package and adds it to the profile's `dsh.profile.bundles`:
+
+```bash
+dsh plugin --profile web add dsh-model-cascader
+```
+
+Replace `web` with your profile name (`desktop` for the desktop app; quit DSH before running the command on the desktop profile). Open a new session, or reload the page, to see the cascading panel.
+
+### From a DSH profile
+
+Edit `~/.dsh/profiles/<name>/package.json` and add the dependency and the bundle selection:
+
+```json
+{
+  "dependencies": {
+    "dsh-model-cascader": "^0.1.2"
+  },
+  "dsh": {
+    "profile": {
+      "bundles": ["@deepseek-ai/dsh-base", "@deepseek-ai/dsh-web-app", "dsh-model-cascader"]
+    }
+  }
+}
+```
+
+Keep your existing bundles and add `dsh-model-cascader` to the array. Then install inside the profile directory and restart DSH:
+
+```bash
+cd ~/.dsh/profiles/<name>
+pnpm install
+# or: dsh plugin --profile <name> install
+```
+
+### From source
 
 ```bash
 npm install          # install esbuild
 npm run build        # src/ → client.js
 ```
 
-Then add this directory as a plugin in DSH (**Plugins** → **Add plugin** → select the directory), or have an agent call `plugin_manager` with `install_bundle`. Open the model menu in a **new session** to see the cascading panel.
-
-To install from npm once published: `npm install dsh-model-cascader` in your DSH profile, then add `dsh-model-cascader` to the profile's `dsh.profile.bundles`.
+Then add this directory as a plugin in DSH (**Plugins** → **Add plugin** → select the directory), or have an agent call `plugin_manager` with `install_bundle`.
 
 ## Development
 
@@ -42,7 +95,7 @@ After changing the artifact, reinstall the plugin (or restart DSH) to load the n
 
 ## Where rates come from
 
-DSH's model directory ships no price or rate data — only providers, model ids, names, descriptions and reasoning levels. Rates are therefore bundled by this plugin:
+DSH's model directory ships no price or rate data — only providers, model ids, names, descriptions and effort levels. Rates are therefore bundled by this plugin:
 
 1. the `RATES` table in `src/rates.js` — edit it to match the routes you actually use;
 2. a `2x` / `2.5×` / `x0.3` / `×1.5`-style hint parsed from the model name or id;
@@ -68,11 +121,11 @@ The workflow filename is case-sensitive and must include the `.yml` extension. A
 Then tag and push:
 
 ```bash
-git tag v0.1.1
-git push origin v0.1.1
+git tag v0.1.2
+git push origin v0.1.2
 ```
 
-`npm pack --dry-run` shows exactly what ships. Verify the tarball list contains `index.js`, `client.js`, `cordis.patch.yml`, `locale/*.json`, `icon.svg`, `README.md` and `docs/` before publishing.
+`npm pack --dry-run` shows exactly what ships. Verify the tarball list contains `index.js`, `client.js`, `cordis.patch.yml`, `locale/*.json`, `icon.svg`, `README.md`, `README.zh.md` and `docs/` before publishing.
 
 For details, see [npm's trusted publishing docs](https://docs.npmjs.com/trusted-publishers/).
 
@@ -84,13 +137,15 @@ For details, see [npm's trusted publishing docs](https://docs.npmjs.com/trusted-
 | --- | --- |
 | `client.jsx` | Plugin entry: locale, display-mode store, seat mount/unmount, native return row, settings/Team channels |
 | `ModelSeat.jsx` | Trigger chip, portaled menu surface, model commit, switch-to-native button |
-| `panel.jsx` | Two-pane cascade with search, sort headers and reasoning footer |
+| `panel.jsx` | Two-pane cascade with search, sort headers, effort capsule and current-pair footer |
+| `ModelLabel.jsx` | Renders the winning `conversation.input.model.label` slot occupant, with catalog fallback |
 | `team.jsx` | Agent-teamwork switch with inline disable confirmation |
 | `InfoTip.jsx` | Circled-i hint with click/Escape/outside dismissal |
 | `GearOption.jsx` | Gear row that opens Models settings |
 | `catalog.js` | Search filter, sorting and default-provider resolution (pure) |
-| `effort.js` | Reasoning-level options |
+| `effort.js` | Effort-level options |
 | `rates.js` | Rate table and parser |
+| `sort-state.js` | Sort-state persistence (`localStorage`) |
 | `seat-css.js`, `styles.js` | Component styles using `--dsw-*` theme tokens |
 | `locale.js`, `locale/*.json` | en/zh dictionaries |
 
@@ -100,3 +155,4 @@ For details, see [npm's trusted publishing docs](https://docs.npmjs.com/trusted-
 | --- | --- |
 | `build-client.mjs` | esbuild + ModuleLoader wrapper |
 | `catalog.test.mjs` | Pure-function unit tests |
+| `sort-state.test.mjs` | Sort persistence tests |

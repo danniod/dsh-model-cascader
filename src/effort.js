@@ -1,9 +1,9 @@
 /**
- * Reasoning-effort presentation, derived from the shipped catalog entry of the
+ * Effort presentation, derived from the shipped catalog entry of the
  * model in use.
  *
  * The composer seat used to render "推理等级" as a root-menu row backed by the
- * model package's private reasoning vocabulary. Because this plugin replaces the
+ * model package's private effort vocabulary. Because this plugin replaces the
  * whole seat, the same facts are recomputed here from `model.reasoning`, which
  * the catalog publishes: its `defaultEffort`, the provider's ordered `efforts`,
  * and the session's saved effort on the current selection.

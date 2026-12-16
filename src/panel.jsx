@@ -12,7 +12,7 @@
  * The two column headers carry the sort controls: a plain "Providers" caption
  * on the left, and "Model name" / "Rate" sort buttons on the right. Each sort
  * button cycles ascending → descending → default. The footer below keeps the
- * reasoning effort of the model in use and the current pair.
+ * effort of the model in use and the current pair.
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -71,7 +71,7 @@ function SortBarsIcon({ direction }) {
  * @param props.t - translator bound to this plugin's namespace.
  * @param props.resolveText - resolves a provider-authored badge caption.
  * @param props.onChoose - submits one provider/model pair.
- * @param props.onEffort - submits one reasoning effort for the current model.
+ * @param props.onEffort - submits one effort level for the current model.
  */
 export function CascadePanel({
   groups,

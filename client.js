@@ -688,7 +688,7 @@ window.__ModuleLoader__.load({
     .ms-label { display:flex; align-items:center; gap:6px; flex:1 1 auto; min-width:0; overflow:hidden; }
     .ms-label > span { min-width:0; }
     /* Same 2px inline inset as .ms-root so the teamwork label starts on the same
-     * x as the reasoning label inside the panel above it. */
+     * x as the effort label inside the panel above it. */
     .ms-team { display:flex; flex-direction:column; gap:4px; flex:none; padding:6px 2px 0; border-top:1px solid var(--dsw-alias-border-l1); }
     .ms-team-row { display:flex; align-items:center; gap:6px; }
     .ms-team-label { font-weight:400; font-size:14px; line-height:20px; }
@@ -1180,12 +1180,12 @@ window.__ModuleLoader__.load({
         loading: "Loading models\u2026",
         triggerFallback: "Choose a model",
         triggerSelectAria: "Choose a model",
-        triggerAria: "Model: {model}, reasoning: {effort}",
+        triggerAria: "Model: {model}, effort: {effort}",
         menuAria: "Model selection",
         switchToNative: "Default panel",
         switchToNativeTitle: "Switch to the default model panel",
         nativeBack: "Cascading selector",
-        effortLabel: "Reasoning:",
+        effortLabel: "Effort:",
         effortDefault: "Provider default",
         teamLabel: "Agent teamwork",
         teamAbout: "About agent teamwork",
@@ -1224,7 +1224,7 @@ window.__ModuleLoader__.load({
         loading: "\u6B63\u5728\u52A0\u8F7D\u6A21\u578B\u2026",
         triggerFallback: "\u9009\u62E9\u6A21\u578B",
         triggerSelectAria: "\u9009\u62E9\u6A21\u578B",
-        triggerAria: "\u6A21\u578B\uFF1A{model}\uFF0C\u63A8\u7406\uFF1A{effort}",
+        triggerAria: "\u6A21\u578B\uFF1A{model}\uFF0C\u63A8\u7406\u7B49\u7EA7\uFF1A{effort}",
         menuAria: "\u6A21\u578B\u9009\u62E9",
         switchToNative: "\u9ED8\u8BA4\u9762\u677F",
         switchToNativeTitle: "\u5207\u6362\u5230\u9ED8\u8BA4\u6A21\u578B\u9762\u677F",

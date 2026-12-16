@@ -85,7 +85,7 @@ export const CSS = `
 .ms-label { display:flex; align-items:center; gap:6px; flex:1 1 auto; min-width:0; overflow:hidden; }
 .ms-label > span { min-width:0; }
 /* Same 2px inline inset as .ms-root so the teamwork label starts on the same
- * x as the reasoning label inside the panel above it. */
+ * x as the effort label inside the panel above it. */
 .ms-team { display:flex; flex-direction:column; gap:4px; flex:none; padding:6px 2px 0; border-top:1px solid var(--dsw-alias-border-l1); }
 .ms-team-row { display:flex; align-items:center; gap:6px; }
 .ms-team-label { font-weight:400; font-size:14px; line-height:20px; }

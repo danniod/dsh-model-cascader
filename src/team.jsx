@@ -4,7 +4,7 @@
  * The shipped build renders this setting as a `conversation.input.model.options`
  * row that drills into its own detail pane. Because this plugin replaces the
  * whole seat, that row never renders; the switch lives here instead, next to the
- * sort and reasoning controls, and stays visible in both views.
+ * sort and effort controls, and stays visible in both views.
  *
  * Two facts decide whether the row exists at all:
  * - The `agentTeam` projection is absent when the agent-team host unit is not
