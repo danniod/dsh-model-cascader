@@ -14,6 +14,8 @@ import {
   SORT_RATE,
   SORT_RATE_ASC,
   SORT_RATE_DESC,
+  SORT_PROVIDER_ASC,
+  SORT_PROVIDER_DESC,
   filterGroups,
   nextSortState,
   resolveProvider,
@@ -126,6 +128,43 @@ test('sortGroups rate ascending orders cheapest first', () => {
     sortGroups(GROUPS, SORT_RATE_ASC)[1].models.map((m) => m.id),
     ['deepseek-chat', 'deepseek-reasoner'],
   )
+})
+
+test('sortGroups provider ascending reorders groups by name', () => {
+  const sorted = sortGroups(GROUPS, SORT_DEFAULT, SORT_PROVIDER_ASC)
+  assert.deepEqual(
+    sorted.map((group) => group.id),
+    ['deepseek', 'openai'],
+  )
+})
+
+test('sortGroups provider descending reverses group order', () => {
+  const sorted = sortGroups(GROUPS, SORT_DEFAULT, SORT_PROVIDER_DESC)
+  assert.deepEqual(
+    sorted.map((group) => group.id),
+    ['openai', 'deepseek'],
+  )
+  assert.equal(GROUPS[0].id, 'openai', 'input stays untouched')
+})
+
+test('sortGroups provider and model sorts compose independently', () => {
+  const sorted = sortGroups(GROUPS, SORT_NAME_ASC, SORT_PROVIDER_ASC)
+  assert.deepEqual(
+    sorted.map((group) => group.id),
+    ['deepseek', 'openai'],
+    'provider order reSorted',
+  )
+  assert.deepEqual(
+    sorted[1].models.map((model) => model.id),
+    ['gpt-4o', 'gpt-4o-mini'],
+    'model sort still applies within each reordered group',
+  )
+})
+
+test('nextSortState cycles provider ascending → descending → default', () => {
+  assert.equal(nextSortState('provider-hint-default'), SORT_PROVIDER_ASC)
+  assert.equal(nextSortState(SORT_PROVIDER_ASC), SORT_PROVIDER_DESC)
+  assert.equal(nextSortState(SORT_PROVIDER_DESC), SORT_DEFAULT)
 })
 
 test('sortGroups SORT_DEFAULT keeps the original catalog order', () => {

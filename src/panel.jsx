@@ -19,11 +19,45 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 
 import {
   SORT_DEFAULT,
+  SORT_PROVIDER_ASC,
+  SORT_PROVIDER_DESC,
   filterGroups,
   resolveProvider,
   sortGroups,
 } from './catalog.js'
 import { multiplierOf } from './rates.js'
+import { readSortState, writeSortState } from './sort-state.js'
+
+/** Name sort glyph: two chevrons, the active direction bright and the other dimmed. */
+function SortNameIcon({ direction }) {
+  const up = 'M3.5 5.2 L6.5 2.2 L9.5 5.2'
+  const down = 'M3.5 6.8 L6.5 9.8 L9.5 6.8'
+  const upOn = direction === 'asc'
+  const downOn = direction === 'desc'
+  return (
+    <svg viewBox="0 0 13 12" width="13" height="12" fill="none" stroke="currentColor"
+      strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={up} opacity={upOn ? 1 : 0.35} />
+      <path d={down} opacity={downOn ? 1 : 0.35} />
+    </svg>
+  )
+}
+
+/** Three horizontal bars showing sort direction: asc short-to-long top-down, desc reversed. */
+function SortBarsIcon({ direction }) {
+  const dimmed = direction === 'default'
+  const widths = direction === 'asc' ? [4, 7, 10]
+    : direction === 'desc' ? [10, 7, 4]
+    : [7, 7, 7]
+  return (
+    <svg viewBox="0 0 12 12" width="12" height="12" fill="currentColor" aria-hidden="true"
+      style={dimmed ? { opacity: 0.4 } : undefined}>
+      {widths.map((w, i) => (
+        <rect key={i} x="0.5" y={0.5 + i * 4.5} width={w} height="2" rx="1" />
+      ))}
+    </svg>
+  )
+}
 
 /**
  * @param props - panel props from the hosting seat.
@@ -50,8 +84,14 @@ export function CascadePanel({
 }) {
   const [query, setQuery] = useState('')
   // Each sort button cycles ascending → descending → default independently.
-  const [sortBy, setSortBy] = useState(SORT_DEFAULT)
+  // The initial values come from the last session; every change is written back.
+  const [sortBy, setSortBy] = useState(() => readSortState().models)
+  const [providerSortBy, setProviderSortBy] = useState(() => readSortState().providers)
   const [chosen, setChosen] = useState(null)
+
+  useEffect(() => {
+    writeSortState({ models: sortBy, providers: providerSortBy })
+  }, [sortBy, providerSortBy])
   const modelRefs = useRef(new Map())
 
   const cycleSort = (key) => {
@@ -61,16 +101,22 @@ export function CascadePanel({
       return `${key}-asc`
     })
   }
-  const arrowFor = (key) => {
-    if (sortBy === `${key}-asc`) return '↑'
-    if (sortBy === `${key}-desc`) return '↓'
-    return ''
+  const cycleProviderSort = () => {
+    setProviderSortBy((prev) => {
+      if (prev === SORT_PROVIDER_ASC) return SORT_PROVIDER_DESC
+      if (prev === SORT_PROVIDER_DESC) return SORT_DEFAULT
+      return SORT_PROVIDER_ASC
+    })
   }
   const sortOn = (key) => sortBy === `${key}-asc` || sortBy === `${key}-desc`
+  const providerOn = providerSortBy !== SORT_DEFAULT
+  const providerDirection = providerSortBy === SORT_PROVIDER_ASC ? 'asc' : providerSortBy === SORT_PROVIDER_DESC ? 'desc' : 'default'
+  const nameDirection = sortBy === 'name-asc' ? 'asc' : sortBy === 'name-desc' ? 'desc' : 'default'
+  const rateDirection = sortBy === 'rate-asc' ? 'asc' : sortBy === 'rate-desc' ? 'desc' : 'default'
 
   const shown = useMemo(
-    () => sortGroups(filterGroups(groups ?? [], query), sortBy),
-    [groups, query, sortBy],
+    () => sortGroups(filterGroups(groups ?? [], query), sortBy, providerSortBy),
+    [groups, query, sortBy, providerSortBy],
   )
   const activeProviderId = resolveProvider(shown, chosen, current)
   const activeGroup = shown.find((group) => group.id === activeProviderId)
@@ -109,7 +155,17 @@ export function CascadePanel({
       ) : (
         <div className="ms-cols">
           <div className="ms-col-wrap ms-col-wrap-providers">
-            <div className="ms-col-head">{t('providers')}</div>
+            <div className="ms-col-head">
+              <button
+                type="button"
+                className={providerOn ? 'ms-sort ms-on' : 'ms-sort'}
+                aria-pressed={providerOn}
+                title={t('sortProviderTitle')}
+                onClick={cycleProviderSort}
+              >
+                {t('providers')} <span className="ms-sort-hint"><SortNameIcon direction={providerDirection} /></span>
+              </button>
+            </div>
             <div className="ms-col ms-col-providers" role="listbox" aria-label={t('providers')}>
               {shown.length === 0 ? (
                 <p className="ms-empty">{t('empty')}</p>
@@ -139,8 +195,7 @@ export function CascadePanel({
                 title={t('sortNameTitle')}
                 onClick={() => cycleSort('name')}
               >
-                {t('colName')} <span className="ms-sort-hint">a-z</span>
-                {arrowFor('name') && <span className="ms-sort-arrow">{arrowFor('name')}</span>}
+                {t('colName')} <span className="ms-sort-hint"><SortNameIcon direction={nameDirection} /></span>
               </button>
               <button
                 type="button"
@@ -149,8 +204,7 @@ export function CascadePanel({
                 title={t('sortRateTitle')}
                 onClick={() => cycleSort('rate')}
               >
-                {t('colRate')} <span className="ms-sort-hint">{t('sortLowHigh')}</span>
-                {arrowFor('rate') && <span className="ms-sort-arrow">{arrowFor('rate')}</span>}
+                {t('colRate')} <span className="ms-sort-hint"><SortBarsIcon direction={rateDirection} /></span>
               </button>
             </div>
             <div className="ms-col ms-col-models" role="listbox" aria-label={t('models')}>
@@ -190,7 +244,7 @@ export function CascadePanel({
 
       {effort.choices.length > 0 && (
         <div className="ms-footer">
-          <span>{t('effortLabel')}</span>
+          <span className="ms-setting-label">{t('effortLabel')}</span>
           {effort.choices.map((choice) => (
             <button
               key={choice.key}

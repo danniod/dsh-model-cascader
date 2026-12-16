@@ -37,6 +37,9 @@ export const CSS = `
 .ms-sort:hover { background:var(--dsw-alias-bg-layer-2); }
 .ms-sort.ms-on { border-color:var(--dsw-alias-brand-primary); color:var(--dsw-alias-brand-primary); }
 .ms-sort-hint { opacity:.6; font-variant-numeric:tabular-nums; }
+/* Inline icons sit on the text baseline by default, which pushes a 12px glyph
+ * above the 18px line. Middle-align both sort icons with the caption text. */
+.ms-sort-hint svg { vertical-align: middle; }
 .ms-sort-arrow { opacity:.8; font-size:11px; line-height:14px; }
 .ms-col { flex:1 1 auto; min-width:0; min-height:0; overflow-x:hidden; overflow-y:auto; border:1px solid var(--dsw-alias-border-l1); border-radius:6px; background:var(--dsw-alias-bg-layer-1); scrollbar-width:thin; }
 /* Left column is sized by its longest provider name, capped at 36 character
@@ -54,6 +57,8 @@ export const CSS = `
 .ms-rate { margin-left:auto; font-variant-numeric:tabular-nums; opacity:.75; font-size:12px; line-height:18px; flex:none; }
 .ms-empty { padding:12px 8px; text-align:center; color:var(--dsw-alias-label-secondary); font-size:12px; line-height:18px; }
 .ms-footer { display:flex; align-items:center; gap:6px; flex:none; color:var(--dsw-alias-label-secondary); font-size:12px; line-height:18px; }
+/* Setting captions match the shipped SettingsRow title (14px/20px). */
+.ms-setting-label { font-size:14px; line-height:20px; }
 .ms-btn { padding:2px 9px; border:1px solid var(--dsw-alias-border-l1); border-radius:5px; background:transparent; color:inherit; cursor:pointer; font:inherit; font-size:12px; line-height:18px; }
 .ms-btn:hover { background:var(--dsw-alias-bg-layer-2); }
 .ms-btn.ms-on { border-color:var(--dsw-alias-brand-primary); color:var(--dsw-alias-brand-primary); }
@@ -67,7 +72,7 @@ export const CSS = `
 .ms-badge { margin-right:2px; }
 .ms-team { display:flex; flex-direction:column; gap:4px; flex:none; padding-top:6px; border-top:1px solid var(--dsw-alias-border-l1); }
 .ms-team-row { display:flex; align-items:center; gap:6px; }
-.ms-team-label { font-weight:400; }
+.ms-team-label { font-weight:400; font-size:14px; line-height:20px; }
 .ms-team-note { margin-left:auto; opacity:.7; font-size:12px; line-height:18px; }
 .ms-team-row > :last-child { margin-left:auto; }
 .ms-team-desc { margin:0; color:var(--dsw-alias-label-secondary); font-size:12px; line-height:18px; }

@@ -32,7 +32,7 @@ window.__ModuleLoader__.load({
 
     // src/ModelSeat.jsx
     var import_react4 = require("react");
-    var import_client2 = require("@deepseek-ai/dsh-client-ui-primitives/client");
+    var import_client3 = require("@deepseek-ai/dsh-client-ui-primitives/client");
 
     // src/effort.js
     var OFF_HIDDEN_PROVIDERS = /* @__PURE__ */ new Set(["deepseek-account", "deepseek-official"]);
@@ -109,6 +109,8 @@ window.__ModuleLoader__.load({
     var SORT_NAME_DESC = "name-desc";
     var SORT_RATE_ASC = "rate-asc";
     var SORT_RATE_DESC = "rate-desc";
+    var SORT_PROVIDER_ASC = "provider-asc";
+    var SORT_PROVIDER_DESC = "provider-desc";
     function filterGroups(groups, query) {
       const needle = query.trim().toLowerCase();
       if (needle === "") return groups;
@@ -122,11 +124,14 @@ window.__ModuleLoader__.load({
       }
       return result;
     }
-    function sortGroups(groups, sortBy) {
+    function sortGroups(groups, sortBy, providerSortBy = SORT_DEFAULT) {
       const byName = (a, b) => a.name.localeCompare(b.name);
+      let result = groups;
+      if (providerSortBy === SORT_PROVIDER_ASC) result = result.slice().sort(byName);
+      else if (providerSortBy === SORT_PROVIDER_DESC) result = result.slice().sort((a, b) => -byName(a, b));
       const compare = sortBy === SORT_NAME_ASC ? byName : sortBy === SORT_NAME_DESC ? (a, b) => -byName(a, b) : sortBy === SORT_RATE_ASC ? (a, b) => multiplierOf(a) - multiplierOf(b) || byName(a, b) : sortBy === SORT_RATE_DESC ? (a, b) => multiplierOf(b) - multiplierOf(a) || byName(a, b) : null;
-      if (compare === null) return groups;
-      return groups.map((group) => ({
+      if (compare === null) return result;
+      return result.map((group) => ({
         ...group,
         models: group.models.slice().sort(compare)
       }));
@@ -138,8 +143,84 @@ window.__ModuleLoader__.load({
       return groups.length > 0 ? groups[0].id : void 0;
     }
 
+    // src/sort-state.js
+    var SORT_KEY = "model-selector:sort";
+    var MODEL_SORTS = /* @__PURE__ */ new Set([
+      SORT_DEFAULT,
+      SORT_NAME_ASC,
+      SORT_NAME_DESC,
+      SORT_RATE_ASC,
+      SORT_RATE_DESC
+    ]);
+    var PROVIDER_SORTS = /* @__PURE__ */ new Set([SORT_DEFAULT, SORT_PROVIDER_ASC, SORT_PROVIDER_DESC]);
+    var DEFAULT_SORT_STATE = { models: SORT_DEFAULT, providers: SORT_DEFAULT };
+    function readSortState() {
+      try {
+        if (typeof localStorage === "undefined") return DEFAULT_SORT_STATE;
+        const raw = localStorage.getItem(SORT_KEY);
+        if (raw === null || raw === void 0) return DEFAULT_SORT_STATE;
+        const parsed = JSON.parse(raw);
+        return {
+          models: MODEL_SORTS.has(parsed?.models) ? parsed.models : SORT_DEFAULT,
+          providers: PROVIDER_SORTS.has(parsed?.providers) ? parsed.providers : SORT_DEFAULT
+        };
+      } catch {
+        return DEFAULT_SORT_STATE;
+      }
+    }
+    function writeSortState(state) {
+      try {
+        if (typeof localStorage === "undefined") return;
+        localStorage.setItem(SORT_KEY, JSON.stringify({
+          models: MODEL_SORTS.has(state?.models) ? state.models : SORT_DEFAULT,
+          providers: PROVIDER_SORTS.has(state?.providers) ? state.providers : SORT_DEFAULT
+        }));
+      } catch {
+      }
+    }
+
     // src/panel.jsx
     var import_jsx_runtime = require("react/jsx-runtime");
+    function SortNameIcon({ direction }) {
+      const up = "M3.5 5.2 L6.5 2.2 L9.5 5.2";
+      const down = "M3.5 6.8 L6.5 9.8 L9.5 6.8";
+      const upOn = direction === "asc";
+      const downOn = direction === "desc";
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+        "svg",
+        {
+          viewBox: "0 0 13 12",
+          width: "13",
+          height: "12",
+          fill: "none",
+          stroke: "currentColor",
+          strokeWidth: "1.2",
+          strokeLinecap: "round",
+          strokeLinejoin: "round",
+          "aria-hidden": "true",
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: up, opacity: upOn ? 1 : 0.35 }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: down, opacity: downOn ? 1 : 0.35 })
+          ]
+        }
+      );
+    }
+    function SortBarsIcon({ direction }) {
+      const dimmed = direction === "default";
+      const widths = direction === "asc" ? [4, 7, 10] : direction === "desc" ? [10, 7, 4] : [7, 7, 7];
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+        "svg",
+        {
+          viewBox: "0 0 12 12",
+          width: "12",
+          height: "12",
+          fill: "currentColor",
+          "aria-hidden": "true",
+          style: dimmed ? { opacity: 0.4 } : void 0,
+          children: widths.map((w, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", { x: "0.5", y: 0.5 + i * 4.5, width: w, height: "2", rx: "1" }, i))
+        }
+      );
+    }
     function CascadePanel({
       groups,
       current,
@@ -152,8 +233,12 @@ window.__ModuleLoader__.load({
       onEffort
     }) {
       const [query, setQuery] = (0, import_react.useState)("");
-      const [sortBy, setSortBy] = (0, import_react.useState)(SORT_DEFAULT);
+      const [sortBy, setSortBy] = (0, import_react.useState)(() => readSortState().models);
+      const [providerSortBy, setProviderSortBy] = (0, import_react.useState)(() => readSortState().providers);
       const [chosen, setChosen] = (0, import_react.useState)(null);
+      (0, import_react.useEffect)(() => {
+        writeSortState({ models: sortBy, providers: providerSortBy });
+      }, [sortBy, providerSortBy]);
       const modelRefs = (0, import_react.useRef)(/* @__PURE__ */ new Map());
       const cycleSort = (key) => {
         setSortBy((prev) => {
@@ -162,15 +247,21 @@ window.__ModuleLoader__.load({
           return `${key}-asc`;
         });
       };
-      const arrowFor = (key) => {
-        if (sortBy === `${key}-asc`) return "\u2191";
-        if (sortBy === `${key}-desc`) return "\u2193";
-        return "";
+      const cycleProviderSort = () => {
+        setProviderSortBy((prev) => {
+          if (prev === SORT_PROVIDER_ASC) return SORT_PROVIDER_DESC;
+          if (prev === SORT_PROVIDER_DESC) return SORT_DEFAULT;
+          return SORT_PROVIDER_ASC;
+        });
       };
       const sortOn = (key) => sortBy === `${key}-asc` || sortBy === `${key}-desc`;
+      const providerOn = providerSortBy !== SORT_DEFAULT;
+      const providerDirection = providerSortBy === SORT_PROVIDER_ASC ? "asc" : providerSortBy === SORT_PROVIDER_DESC ? "desc" : "default";
+      const nameDirection = sortBy === "name-asc" ? "asc" : sortBy === "name-desc" ? "desc" : "default";
+      const rateDirection = sortBy === "rate-asc" ? "asc" : sortBy === "rate-desc" ? "desc" : "default";
       const shown = (0, import_react.useMemo)(
-        () => sortGroups(filterGroups(groups ?? [], query), sortBy),
-        [groups, query, sortBy]
+        () => sortGroups(filterGroups(groups ?? [], query), sortBy, providerSortBy),
+        [groups, query, sortBy, providerSortBy]
       );
       const activeProviderId = resolveProvider(shown, chosen, current);
       const activeGroup = shown.find((group) => group.id === activeProviderId);
@@ -200,7 +291,21 @@ window.__ModuleLoader__.load({
         ),
         failed ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "ms-cols", "aria-hidden": "true" }) : loading ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "ms-empty", children: t("loading") }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "ms-cols", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "ms-col-wrap ms-col-wrap-providers", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "ms-col-head", children: t("providers") }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "ms-col-head", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+              "button",
+              {
+                type: "button",
+                className: providerOn ? "ms-sort ms-on" : "ms-sort",
+                "aria-pressed": providerOn,
+                title: t("sortProviderTitle"),
+                onClick: cycleProviderSort,
+                children: [
+                  t("providers"),
+                  " ",
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "ms-sort-hint", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SortNameIcon, { direction: providerDirection }) })
+                ]
+              }
+            ) }),
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "ms-col ms-col-providers", role: "listbox", "aria-label": t("providers"), children: shown.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "ms-empty", children: t("empty") }) : shown.map((group) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
               "button",
               {
@@ -228,8 +333,7 @@ window.__ModuleLoader__.load({
                   children: [
                     t("colName"),
                     " ",
-                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "ms-sort-hint", children: "a-z" }),
-                    arrowFor("name") && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "ms-sort-arrow", children: arrowFor("name") })
+                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "ms-sort-hint", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SortNameIcon, { direction: nameDirection }) })
                   ]
                 }
               ),
@@ -244,8 +348,7 @@ window.__ModuleLoader__.load({
                   children: [
                     t("colRate"),
                     " ",
-                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "ms-sort-hint", children: t("sortLowHigh") }),
-                    arrowFor("rate") && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "ms-sort-arrow", children: arrowFor("rate") })
+                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "ms-sort-hint", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SortBarsIcon, { direction: rateDirection }) })
                   ]
                 }
               )
@@ -280,7 +383,7 @@ window.__ModuleLoader__.load({
           ] })
         ] }),
         effort.choices.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "ms-footer", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: t("effortLabel") }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "ms-setting-label", children: t("effortLabel") }),
           effort.choices.map((choice) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
             "button",
             {
@@ -394,6 +497,9 @@ window.__ModuleLoader__.load({
     .ms-sort:hover { background:var(--dsw-alias-bg-layer-2); }
     .ms-sort.ms-on { border-color:var(--dsw-alias-brand-primary); color:var(--dsw-alias-brand-primary); }
     .ms-sort-hint { opacity:.6; font-variant-numeric:tabular-nums; }
+    /* Inline icons sit on the text baseline by default, which pushes a 12px glyph
+     * above the 18px line. Middle-align both sort icons with the caption text. */
+    .ms-sort-hint svg { vertical-align: middle; }
     .ms-sort-arrow { opacity:.8; font-size:11px; line-height:14px; }
     .ms-col { flex:1 1 auto; min-width:0; min-height:0; overflow-x:hidden; overflow-y:auto; border:1px solid var(--dsw-alias-border-l1); border-radius:6px; background:var(--dsw-alias-bg-layer-1); scrollbar-width:thin; }
     /* Left column is sized by its longest provider name, capped at 36 character
@@ -411,6 +517,8 @@ window.__ModuleLoader__.load({
     .ms-rate { margin-left:auto; font-variant-numeric:tabular-nums; opacity:.75; font-size:12px; line-height:18px; flex:none; }
     .ms-empty { padding:12px 8px; text-align:center; color:var(--dsw-alias-label-secondary); font-size:12px; line-height:18px; }
     .ms-footer { display:flex; align-items:center; gap:6px; flex:none; color:var(--dsw-alias-label-secondary); font-size:12px; line-height:18px; }
+    /* Setting captions match the shipped SettingsRow title (14px/20px). */
+    .ms-setting-label { font-size:14px; line-height:20px; }
     .ms-btn { padding:2px 9px; border:1px solid var(--dsw-alias-border-l1); border-radius:5px; background:transparent; color:inherit; cursor:pointer; font:inherit; font-size:12px; line-height:18px; }
     .ms-btn:hover { background:var(--dsw-alias-bg-layer-2); }
     .ms-btn.ms-on { border-color:var(--dsw-alias-brand-primary); color:var(--dsw-alias-brand-primary); }
@@ -424,7 +532,7 @@ window.__ModuleLoader__.load({
     .ms-badge { margin-right:2px; }
     .ms-team { display:flex; flex-direction:column; gap:4px; flex:none; padding-top:6px; border-top:1px solid var(--dsw-alias-border-l1); }
     .ms-team-row { display:flex; align-items:center; gap:6px; }
-    .ms-team-label { font-weight:400; }
+    .ms-team-label { font-weight:400; font-size:14px; line-height:20px; }
     .ms-team-note { margin-left:auto; opacity:.7; font-size:12px; line-height:18px; }
     .ms-team-row > :last-child { margin-left:auto; }
     .ms-team-desc { margin:0; color:var(--dsw-alias-label-secondary); font-size:12px; line-height:18px; }
@@ -448,14 +556,15 @@ window.__ModuleLoader__.load({
     `;
 
     // src/GearOption.jsx
+    var import_client = require("@deepseek-ai/dsh-client-ui-primitives/client");
     var import_jsx_runtime2 = require("react/jsx-runtime");
     function GearIcon() {
-      return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("svg", { viewBox: "0 0 16 16", width: "14", height: "14", fill: "currentColor", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("path", { d: "M8 1.8l.6 1.7c.4.1.8.3 1.1.5l1.6-.8 1.4 1.4-.8 1.6c.2.3.4.7.5 1.1l1.7.6v2l-1.7.6c-.1.4-.3.8-.5 1.1l.8 1.6-1.4 1.4-1.6-.8c-.3.2-.7.4-1.1.5L8 16l-.6-1.7c-.4-.1-.8-.3-1.1-.5l-1.6.8-1.4-1.4.8-1.6c-.2-.3-.4-.7-.5-1.1L3 10v-2l1.7-.6c.1-.4.3-.8.5-1.1l-.8-1.6 1.4-1.4 1.6.8c.3-.2.7-.4 1.1-.5L8 1.8zm0 3a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z" }) });
+      return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_client.IconSettingsOutlineRegular, { size: 14, "aria-hidden": "true" });
     }
 
     // src/team.jsx
     var import_react3 = require("react");
-    var import_client = require("@deepseek-ai/dsh-client-ui-primitives/client");
+    var import_client2 = require("@deepseek-ai/dsh-client-ui-primitives/client");
 
     // src/InfoTip.jsx
     var import_react2 = require("react");
@@ -564,7 +673,7 @@ window.__ModuleLoader__.load({
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "ms-team-label", children: t("teamLabel") }),
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(InfoTip, { text: t("teamDescription"), label: t("teamAbout"), t }),
           setTeamMode === void 0 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "ms-team-note", children: t("teamUnavailable") }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
-            import_client.Switch,
+            import_client2.Switch,
             {
               checked: mode.enabled,
               disabled,
@@ -762,11 +871,11 @@ window.__ModuleLoader__.load({
               }
             },
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(import_client2.IconDataOutlineRegular, { className: "ms-trigger-icon", size: 16 }),
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(import_client3.IconDataOutlineRegular, { className: "ms-trigger-icon", size: 16 }),
               /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "ms-trigger-label", children: modelName }),
               effort.label !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "ms-trigger-effort", children: effort.label }),
-              busy ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(import_client2.StateDot, { state: "ongoing" }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
-                import_client2.IconChevronDownOutlineRegular,
+              busy ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(import_client3.StateDot, { state: "ongoing" }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+                import_client3.IconChevronDownOutlineRegular,
                 {
                   className: cx("ms-chevron", open && "ms-chevron-open")
                 }
@@ -775,7 +884,7 @@ window.__ModuleLoader__.load({
           }
         ),
         open && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Portal, { children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
-          import_client2.MenuSurface,
+          import_client3.MenuSurface,
           {
             ref: menuRef,
             "data-model-menu": "",
@@ -849,10 +958,10 @@ window.__ModuleLoader__.load({
           }
         ) }),
         toast !== null && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
-          import_client2.Toast,
+          import_client3.Toast,
           {
             text: toast.text,
-            icon: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(import_client2.IconWarningOutlineRegular, {}),
+            icon: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(import_client3.IconWarningOutlineRegular, {}),
             anchor: rootRef.current?.closest("[data-composer-card]") ?? null,
             onDone: dismissToast
           },
@@ -880,6 +989,7 @@ window.__ModuleLoader__.load({
         sortRate: "Rate",
         colName: "Model name",
         colRate: "Rate",
+        sortProviderTitle: "Sort by provider: ascending \u2192 descending \u2192 default",
         sortNameTitle: "Sort by name: ascending \u2192 descending \u2192 default",
         sortRateTitle: "Sort by rate: ascending \u2192 descending \u2192 default",
         sortLowHigh: "low \u2192 high",
@@ -923,6 +1033,7 @@ window.__ModuleLoader__.load({
         sortRate: "\u500D\u7387",
         colName: "\u6A21\u578B\u540D\u79F0",
         colRate: "\u500D\u7387",
+        sortProviderTitle: "\u6309\u63D0\u4F9B\u5546\u6392\u5E8F\uFF1A\u5347\u5E8F \u2192 \u964D\u5E8F \u2192 \u9ED8\u8BA4",
         sortNameTitle: "\u6309\u540D\u79F0\u6392\u5E8F\uFF1A\u5347\u5E8F \u2192 \u964D\u5E8F \u2192 \u9ED8\u8BA4",
         sortRateTitle: "\u6309\u500D\u7387\u6392\u5E8F\uFF1A\u5347\u5E8F \u2192 \u964D\u5E8F \u2192 \u9ED8\u8BA4",
         sortLowHigh: "\u4F4E \u2192 \u9AD8",

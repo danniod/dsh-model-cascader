@@ -17,6 +17,8 @@ export const SORT_NAME_ASC = 'name-asc'
 export const SORT_NAME_DESC = 'name-desc'
 export const SORT_RATE_ASC = 'rate-asc'
 export const SORT_RATE_DESC = 'rate-desc'
+export const SORT_PROVIDER_ASC = 'provider-asc'
+export const SORT_PROVIDER_DESC = 'provider-desc'
 
 /** Backwards-compatible aliases retained for other consumers. */
 export const SORT_NAME = SORT_NAME_ASC
@@ -59,12 +61,18 @@ export function filterGroups(groups, query) {
  * the name so the order stays stable for equal values.
  *
  * @param groups - already filtered groups.
- * @param sortBy - one of the `SORT_*` constants; `SORT_DEFAULT` keeps catalog order.
- * @returns new arrays with the same provider order; the input is not mutated.
+ * @param sortBy - model sort key (name/rate); `SORT_DEFAULT` keeps model order.
+ * @param providerSortBy - independent provider sort key; reorders the groups.
+ * @returns new arrays; the input is not mutated.
  */
-export function sortGroups(groups, sortBy) {
+export function sortGroups(groups, sortBy, providerSortBy = SORT_DEFAULT) {
   const byName = (a, b) => a.name.localeCompare(b.name)
-  // The left column is deliberately left in catalog order; only models move.
+  // Provider sort reorders the groups themselves; it is independent of the
+  // model sort, so the two compose instead of replacing each other.
+  let result = groups
+  if (providerSortBy === SORT_PROVIDER_ASC) result = result.slice().sort(byName)
+  else if (providerSortBy === SORT_PROVIDER_DESC) result = result.slice().sort((a, b) => -byName(a, b))
+  // Model sort keeps group order and only reorders each group's models.
   const compare =
     sortBy === SORT_NAME_ASC
       ? byName
@@ -75,8 +83,8 @@ export function sortGroups(groups, sortBy) {
           : sortBy === SORT_RATE_DESC
             ? (a, b) => multiplierOf(b) - multiplierOf(a) || byName(a, b)
             : null
-  if (compare === null) return groups
-  return groups.map((group) => ({
+  if (compare === null) return result
+  return result.map((group) => ({
     ...group,
     models: group.models.slice().sort(compare),
   }))
@@ -96,7 +104,12 @@ export function nextSortState(current) {
       return SORT_RATE_DESC
     case SORT_RATE_DESC:
       return SORT_DEFAULT
+    case SORT_PROVIDER_ASC:
+      return SORT_PROVIDER_DESC
+    case SORT_PROVIDER_DESC:
+      return SORT_DEFAULT
     default:
+      if (current.startsWith('provider')) return SORT_PROVIDER_ASC
       return current.startsWith('rate') ? SORT_RATE_ASC : SORT_NAME_ASC
   }
 }
