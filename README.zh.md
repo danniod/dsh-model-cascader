@@ -54,7 +54,7 @@ dsh plugin --profile web add dsh-model-cascader
 ```json
 {
   "dependencies": {
-    "dsh-model-cascader": "^0.1.2"
+    "dsh-model-cascader": "^0.1.3"
   },
   "dsh": {
     "profile": {
@@ -121,8 +121,8 @@ DSH 的模型目录不带价格或倍率数据——只有供应商、模型 id�
 然后打标签并推送：
 
 ```bash
-git tag v0.1.2
-git push origin v0.1.2
+git tag v0.1.3
+git push origin v0.1.3
 ```
 
 `npm pack --dry-run` 会列出实际发布的文件。发布前确认 tarball 里包含 `index.js`、`client.js`、`cordis.patch.yml`、`locale/*.json`、`icon.svg`、`README.md`、`README.zh.md` 和 `docs/`。

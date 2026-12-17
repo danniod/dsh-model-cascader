@@ -54,7 +54,7 @@ Edit `~/.dsh/profiles/<name>/package.json` and add the dependency and the bundle
 ```json
 {
   "dependencies": {
-    "dsh-model-cascader": "^0.1.2"
+    "dsh-model-cascader": "^0.1.3"
   },
   "dsh": {
     "profile": {
@@ -121,8 +121,8 @@ The workflow filename is case-sensitive and must include the `.yml` extension. A
 Then tag and push:
 
 ```bash
-git tag v0.1.2
-git push origin v0.1.2
+git tag v0.1.3
+git push origin v0.1.3
 ```
 
 `npm pack --dry-run` shows exactly what ships. Verify the tarball list contains `index.js`, `client.js`, `cordis.patch.yml`, `locale/*.json`, `icon.svg`, `README.md`, `README.zh.md` and `docs/` before publishing.
