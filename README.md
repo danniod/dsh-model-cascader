@@ -12,13 +12,25 @@ A cascading model selector for the DSH composer's model menu.
 
 ## Usage
 
-1. Click the model chip in the composer. The cascading panel opens on the current provider and model.
-2. Pick a provider on the left; the right pane lists that provider's models. Search filters both panes.
-3. Click the **Providers**, **Model name** or **Rate** header to sort. Each cycles ascending → descending → default; provider order is independent of model order and is remembered across sessions.
-4. **Single click** a model to apply it without closing the panel. **Double click** the same model to apply and close. Effort levels in the footer follow the same rule, so a model and its level can be changed in one visit.
-   In the `/model` popup, **Tab** or **←/→** switches between the provider and model panes, **↑/↓** moves the highlighted row, and **Enter** commits it.
-5. The gear button opens DSH's Models settings. **Default panel** switches to the shipped picker; the outlined **Cascading selector** row at the bottom of that picker switches back.
-6. The **Agent teamwork** switch at the bottom toggles teamwork for root sessions; its circled-i hint explains what it does, and turning it off asks for confirmation first.
+Two entry points open the picker:
+
+- **Composer chip** — click the model chip in the input box. The panel opens on the current provider and model and stays open until you dismiss it.
+- **`/model` command** — run `/model`. The popup opens as the same two-pane cascade, sized to the width of the input box, and closes as soon as a model or effort level is picked.
+
+Inside either picker:
+
+1. Pick a provider on the left; the right pane lists that provider's models. The search box filters both panes by name or id, case-insensitively.
+2. Click the **Providers**, **Model name** or **Rate** header to sort. Each cycles ascending → descending → default; provider order is independent of model order and is remembered across sessions.
+3. **Composer panel only:** **single click** a model or effort level to apply it without closing; **double click** the same control to apply and close. Both can be changed in one visit.
+4. **Keyboard:** **Tab** or **←/→** switches between the provider and model panes, **↑/↓** moves the highlighted row (wrapping at the ends), and **Enter** commits. The search box keeps focus while you navigate, so you can keep typing to filter. In the `/model` popup a committed pick closes the popup; in the composer panel it follows the single-click rule above.
+5. **Escape** or an outside click dismisses the picker.
+
+Other controls:
+
+- The gear button opens DSH's Models settings.
+- **Default panel** switches the composer to the shipped picker; the outlined **Cascading selector** row at the bottom of that picker switches back. In native mode `/model` also uses the shipped flat list.
+- The **Agent teamwork** switch at the bottom toggles teamwork for root sessions; its circled-i hint explains what it does, and turning it off asks for confirmation first.
+
 ## What it does
 
 This client plugin **shadows** the shipped composer model seat (`conversation.input.model`) at priority `-1`. The chip in the input box opens our panel instead of the built-in flat list. It reproduces the seat's chrome — trigger chip, portaled menu, outside-click and Escape handling — but swaps the hard-coded list for a two-pane cascade.
