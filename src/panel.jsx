@@ -72,6 +72,11 @@ function SortBarsIcon({ direction }) {
  * @param props.resolveText - resolves a provider-authored badge caption.
  * @param props.onChoose - submits one provider/model pair.
  * @param props.onEffort - submits one effort level for the current model.
+ * @param props.immediate - settle on the first click instead of the seat's
+ *   single-click-applies / double-click-closes rhythm (the /model popup closes
+ *   on any pick, like the shipped popupSelect shell).
+ * @param props.autoFocus - focus the search field on mount (the /model popup
+ *   skips this on mobile, matching the shipped shell).
  */
 export function CascadePanel({
   groups,
@@ -86,6 +91,8 @@ export function CascadePanel({
   sessionId,
   onChoose,
   onEffort,
+  immediate = false,
+  autoFocus = true,
 }) {
   const [query, setQuery] = useState('')
   // Each sort button cycles ascending → descending → default independently.
@@ -175,7 +182,7 @@ export function CascadePanel({
       <input
         className="ms-search"
         type="search"
-        autoFocus
+        autoFocus={autoFocus}
         aria-label={t('search')}
         placeholder={t('search')}
         value={query}
@@ -266,11 +273,17 @@ export function CascadePanel({
                         if (node === null) modelRefs.current.delete(model.id)
                         else modelRefs.current.set(model.id, node)
                       }}
-                      onClick={() => activate(
-                        `model:${model.id}`,
-                        () => onChoose(activeGroup.id, model, false),
-                        () => onChoose(activeGroup.id, model, true),
-                      )}
+                      onClick={() => {
+                        if (immediate) {
+                          onChoose(activeGroup.id, model, true)
+                          return
+                        }
+                        activate(
+                          `model:${model.id}`,
+                          () => onChoose(activeGroup.id, model, false),
+                          () => onChoose(activeGroup.id, model, true),
+                        )
+                      }}
                     >
                       <span className="ms-label">
                         <ModelLabel
@@ -308,11 +321,17 @@ export function CascadePanel({
                   className={choice.effort === effort.effective ? 'ms-seg ms-on' : 'ms-seg'}
                   aria-pressed={choice.effort === effort.effective}
                   disabled={locked || current === null}
-                  onClick={() => activate(
-                    `effort:${choice.key}`,
-                    () => onEffort(choice.effort, false),
-                    () => onEffort(choice.effort, true),
-                  )}
+                  onClick={() => {
+                    if (immediate) {
+                      onEffort(choice.effort, true)
+                      return
+                    }
+                    activate(
+                      `effort:${choice.key}`,
+                      () => onEffort(choice.effort, false),
+                      () => onEffort(choice.effort, true),
+                    )
+                  }}
                 >
                   {choice.label}
                 </button>

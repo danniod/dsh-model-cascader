@@ -38,6 +38,7 @@
 
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
 
+import { CommandPopup } from './CommandPopup.jsx'
 import { ModelSeat } from './ModelSeat.jsx'
 import { NATIVE_ROW_CSS, SEAT_CSS } from './seat-css.js'
 import { CSS } from './styles.js'
@@ -280,6 +281,12 @@ export default {
       'model-selector: dictionaries',
     )
 
+    // The display mode is shared by the composer seat and the /model popup:
+    // in cascade mode both render the two-pane picker, in native mode both
+    // leave the shipped selector in charge.
+    const modeStore = createModeStore()
+    ctx.effect(() => () => modeStore.dispose(), 'model-selector: display mode')
+
     // Capture the settings shell's official openSettings channel. The slot is
     // empty in a stock profile, so registering here shadows nothing. It stays
     // mounted even in the narrow rail (the host uses CSS `hidden`, not a
@@ -297,7 +304,6 @@ export default {
     ctx.inject(['modelDirectories', 'sessions'], (scope) => {
       const models = scope.modelDirectories
       const sessions = scope.sessions
-      const modeStore = createModeStore()
 
       // Idempotent seat mount/unmount. Native mode DISPOSES our entry so the
       // shipped picker inherits the cell; cascade mode keeps ours registered.
@@ -385,6 +391,50 @@ export default {
             setDisplayMode: (value) => modeStore.set(value),
           }),
         }, NativeSwitchRow))
+    })
+
+    // Shadow the shipped popupSelect shell so the /model command opens the
+    // same two-pane picker as the composer seat. The overlay is a list slot
+    // with one cell per id: registering the built-in `command-popup` id at a
+    // lower priority takes the cell over, while every other popupSelect
+    // command still renders through the shipped flat-list shell ported in
+    // CommandPopup.jsx. Wrapped in an inject on `commandUi` because the
+    // popup controller lives there and the commands UI is optional.
+    ctx.inject(['commandUi', 'modelDirectories', 'sessions'], (scope) => {
+      const models = scope.modelDirectories
+      const sessions = scope.sessions
+      const commandUi = scope.commandUi
+      scope.slots.inject('conversation.input.overlay', () =>
+        scope.slots.register({
+          name: 'conversation.input.overlay',
+          id: 'command-popup',
+          order: 1,
+          priority: -1,
+          locale: NS,
+          inject: (sessionId) => {
+            const actx = sessions.scope(sessionId)
+            const popup = actx === undefined ? null : commandUi.popupFor(actx)
+            const directory = models.directoryFor(sessionId)
+            const address = sessions.subagentAddress(sessionId)
+            const available = address === undefined || address.mode === 'continuable'
+            return {
+              popup,
+              available,
+              directory: directory.store,
+              load: () => {
+                if (available) directory.load().catch(() => { /* surfaced on the store */ })
+              },
+              select: (selection) => available
+                ? directory.select(selection)
+                : Promise.resolve(undefined),
+              resolveText: (text) => ctx.locale.resolveText(text),
+              slots: ctx.slots,
+              locale: ctx.locale,
+              mode: modeStore,
+              sessionId,
+            }
+          },
+        }, CommandPopup))
     })
 
     // Discover the Team write channel separately: it belongs to the agent-team

@@ -26,6 +26,7 @@ const EXTERNAL = [
   'react/jsx-dev-runtime',
   '@deepseek-ai/dsh-client-store',
   '@deepseek-ai/dsh-client-ui-primitives/client',
+  '@deepseek-ai/dsh-client-ui-commands/client',
 ]
 
 /**
