@@ -16,6 +16,7 @@ A cascading model selector for the DSH composer's model menu.
 2. Pick a provider on the left; the right pane lists that provider's models. Search filters both panes.
 3. Click the **Providers**, **Model name** or **Rate** header to sort. Each cycles ascending → descending → default; provider order is independent of model order and is remembered across sessions.
 4. **Single click** a model to apply it without closing the panel. **Double click** the same model to apply and close. Effort levels in the footer follow the same rule, so a model and its level can be changed in one visit.
+   In the `/model` popup, **Tab** or **←/→** switches between the provider and model panes, **↑/↓** moves the highlighted row, and **Enter** commits it.
 5. The gear button opens DSH's Models settings. **Default panel** switches to the shipped picker; the outlined **Cascading selector** row at the bottom of that picker switches back.
 6. The **Agent teamwork** switch at the bottom toggles teamwork for root sessions; its circled-i hint explains what it does, and turning it off asks for confirmation first.
 ## What it does

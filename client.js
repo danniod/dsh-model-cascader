@@ -333,10 +333,15 @@ window.__ModuleLoader__.load({
       const [sortBy, setSortBy] = (0, import_react2.useState)(() => readSortState().models);
       const [providerSortBy, setProviderSortBy] = (0, import_react2.useState)(() => readSortState().providers);
       const [chosen, setChosen] = (0, import_react2.useState)(null);
+      const [pane, setPane] = (0, import_react2.useState)("models");
+      const [providerIndex, setProviderIndex] = (0, import_react2.useState)(0);
+      const [modelIndex, setModelIndex] = (0, import_react2.useState)(0);
+      const uid = (0, import_react2.useId)().replace(/:/g, "");
       (0, import_react2.useEffect)(() => {
         writeSortState({ models: sortBy, providers: providerSortBy });
       }, [sortBy, providerSortBy]);
       const modelRefs = (0, import_react2.useRef)(/* @__PURE__ */ new Map());
+      const providerRefs = (0, import_react2.useRef)(/* @__PURE__ */ new Map());
       const pendingClick = (0, import_react2.useRef)(null);
       (0, import_react2.useEffect)(() => () => {
         if (pendingClick.current !== null) clearTimeout(pendingClick.current.timer);
@@ -385,15 +390,99 @@ window.__ModuleLoader__.load({
       );
       const activeProviderId = resolveProvider(shown, chosen, current);
       const activeGroup = shown.find((group) => group.id === activeProviderId);
+      (0, import_react2.useEffect)(() => {
+        const index = shown.findIndex((group) => group.id === activeProviderId);
+        if (index >= 0) setProviderIndex(index);
+      }, [activeProviderId, shown]);
+      (0, import_react2.useEffect)(() => {
+        const group = shown.find((item) => item.id === activeProviderId);
+        const index = group?.models.findIndex((model) => model.id === current?.model) ?? -1;
+        setModelIndex(index >= 0 ? index : 0);
+      }, [activeProviderId, current?.model, shown]);
       const hasGroups = shown.length > 0;
       const loading = !hasGroups && (status === "loading" || status === "idle");
       const failed = !hasGroups && status === "error";
+      const move = (delta) => {
+        if (pane === "providers") {
+          if (shown.length === 0) return;
+          setProviderIndex((index) => (index + delta + shown.length) % shown.length);
+          return;
+        }
+        const group = shown.find((item) => item.id === activeProviderId);
+        const count = group?.models.length ?? 0;
+        if (count === 0) return;
+        setModelIndex((index) => (index + delta + count) % count);
+      };
+      const chooseModel = (group, model) => {
+        if (immediate) {
+          onChoose(group.id, model, true);
+          return;
+        }
+        activate(
+          `model:${model.id}`,
+          () => onChoose(group.id, model, false),
+          () => onChoose(group.id, model, true)
+        );
+      };
+      const activateHighlight = () => {
+        if (pane === "providers") {
+          const group2 = shown[providerIndex];
+          if (group2 === void 0) return;
+          setChosen(group2.id);
+          setPane("models");
+          return;
+        }
+        const group = shown.find((item) => item.id === activeProviderId);
+        const model = group?.models[modelIndex];
+        if (group !== void 0 && model !== void 0) chooseModel(group, model);
+      };
+      const onKeyDown = (event) => {
+        switch (event.key) {
+          case "Tab":
+            event.preventDefault();
+            setPane((active) => active === "providers" ? "models" : "providers");
+            return;
+          case "ArrowLeft":
+            event.preventDefault();
+            setPane("providers");
+            return;
+          case "ArrowRight":
+            event.preventDefault();
+            setPane("models");
+            return;
+          case "ArrowDown":
+            event.preventDefault();
+            move(1);
+            return;
+          case "ArrowUp":
+            event.preventDefault();
+            move(-1);
+            return;
+          case "Enter":
+            event.preventDefault();
+            activateHighlight();
+            return;
+          default:
+        }
+      };
+      (0, import_react2.useEffect)(() => {
+        if (pane === "providers") {
+          providerRefs.current.get(shown[providerIndex]?.id)?.scrollIntoView({ block: "nearest" });
+          return;
+        }
+        const group = shown.find((item) => item.id === activeProviderId);
+        modelRefs.current.get(group?.models[modelIndex]?.id)?.scrollIntoView({ block: "nearest" });
+      }, [pane, providerIndex, modelIndex, shown, activeProviderId]);
+      const activeProviderRow = shown[providerIndex];
+      const activeModelGroup = shown.find((item) => item.id === activeProviderId);
+      const activeModelRow = activeModelGroup?.models[modelIndex];
+      const activeDescendant = pane === "providers" ? activeProviderRow === void 0 ? void 0 : `${uid}-p-${providerIndex}` : activeModelRow === void 0 ? void 0 : `${uid}-m-${modelIndex}`;
       (0, import_react2.useEffect)(() => {
         if (current === null) return;
         const row = modelRefs.current.get(current.model);
         row?.scrollIntoView({ block: "nearest" });
       }, [current, activeProviderId, shown]);
-      return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "ms-root", children: [
+      return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "ms-root", onKeyDown, children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
           "input",
           {
@@ -401,6 +490,7 @@ window.__ModuleLoader__.load({
             type: "search",
             autoFocus,
             "aria-label": t("search"),
+            "aria-activedescendant": activeDescendant,
             placeholder: t("search"),
             value: query,
             onChange: (event) => {
@@ -426,13 +516,18 @@ window.__ModuleLoader__.load({
                 ]
               }
             ) }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "ms-col ms-col-providers", role: "listbox", "aria-label": t("providers"), children: shown.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "ms-empty", children: t("empty") }) : shown.map((group) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "ms-col ms-col-providers", role: "listbox", "aria-label": t("providers"), children: shown.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "ms-empty", children: t("empty") }) : shown.map((group, index) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
               "button",
               {
+                id: `${uid}-p-${index}`,
                 type: "button",
                 role: "option",
                 "aria-selected": group.id === activeProviderId,
-                className: "ms-item",
+                ref: (node) => {
+                  if (node === null) providerRefs.current.delete(group.id);
+                  else providerRefs.current.set(group.id, node);
+                },
+                className: pane === "providers" && index === providerIndex ? "ms-item ms-kb-focus" : "ms-item",
                 title: group.name,
                 onClick: () => setChosen(group.id),
                 children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "ms-name", children: group.name })
@@ -473,31 +568,24 @@ window.__ModuleLoader__.load({
                 }
               )
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "ms-col ms-col-models", role: "listbox", "aria-label": t("models"), children: activeGroup === void 0 || activeGroup.models.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "ms-empty", children: t("empty") }) : activeGroup.models.map((model) => {
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "ms-col ms-col-models", role: "listbox", "aria-label": t("models"), children: activeGroup === void 0 || activeGroup.models.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "ms-empty", children: t("empty") }) : activeGroup.models.map((model, index) => {
               const selected = current !== null && current.provider === activeGroup.id && current.model === model.id;
               return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
                 "button",
                 {
+                  id: `${uid}-m-${index}`,
                   type: "button",
                   role: "option",
                   "aria-selected": selected,
                   disabled: locked,
-                  className: "ms-item",
+                  className: pane === "models" && index === modelIndex ? "ms-item ms-kb-focus" : "ms-item",
                   title: model.description ?? model.name,
                   ref: (node) => {
                     if (node === null) modelRefs.current.delete(model.id);
                     else modelRefs.current.set(model.id, node);
                   },
                   onClick: () => {
-                    if (immediate) {
-                      onChoose(activeGroup.id, model, true);
-                      return;
-                    }
-                    activate(
-                      `model:${model.id}`,
-                      () => onChoose(activeGroup.id, model, false),
-                      () => onChoose(activeGroup.id, model, true)
-                    );
+                    chooseModel(activeGroup, model);
                   },
                   children: [
                     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "ms-label", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
@@ -585,8 +673,6 @@ window.__ModuleLoader__.load({
     /* The /model popup reuses the composer picker's two-pane panel: same width
      * budget as the seat menu, with the card sized to the composer below it. */
     .ms-cmd-model {
-      right: auto;
-      width: min(568px, 100%);
       padding: 6px;
       max-height: min(600px, calc(100dvh - 96px));
     }
@@ -645,6 +731,8 @@ window.__ModuleLoader__.load({
     .ms-item { display:flex; align-items:center; gap:6px; width:100%; box-sizing:border-box; min-height:28px; padding:4px 8px; border:0; background:transparent; color:inherit; text-align:left; cursor:pointer; border-radius:4px; font:inherit; }
     .ms-item:hover { background:var(--dsw-alias-bg-layer-2); }
     .ms-item[aria-selected="true"] { background:var(--dsw-alias-brand-primary); color:var(--dsw-alias-bg-base); }
+    .ms-item.ms-kb-focus { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:-2px; }
+    .ms-item[aria-selected="true"].ms-kb-focus { outline-color:var(--dsw-alias-bg-base); }
     .ms-item:disabled { opacity:.45; cursor:default; }
     .ms-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .ms-rate { margin-left:auto; font-variant-numeric:tabular-nums; opacity:.75; font-size:12px; line-height:18px; flex:none; }

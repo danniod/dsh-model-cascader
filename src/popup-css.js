@@ -36,8 +36,6 @@ export const COMMAND_POPUP_CSS = `
 /* The /model popup reuses the composer picker's two-pane panel: same width
  * budget as the seat menu, with the card sized to the composer below it. */
 .ms-cmd-model {
-  right: auto;
-  width: min(568px, 100%);
   padding: 6px;
   max-height: min(600px, calc(100dvh - 96px));
 }

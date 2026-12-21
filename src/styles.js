@@ -52,6 +52,8 @@ export const CSS = `
 .ms-item { display:flex; align-items:center; gap:6px; width:100%; box-sizing:border-box; min-height:28px; padding:4px 8px; border:0; background:transparent; color:inherit; text-align:left; cursor:pointer; border-radius:4px; font:inherit; }
 .ms-item:hover { background:var(--dsw-alias-bg-layer-2); }
 .ms-item[aria-selected="true"] { background:var(--dsw-alias-brand-primary); color:var(--dsw-alias-bg-base); }
+.ms-item.ms-kb-focus { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:-2px; }
+.ms-item[aria-selected="true"].ms-kb-focus { outline-color:var(--dsw-alias-bg-base); }
 .ms-item:disabled { opacity:.45; cursor:default; }
 .ms-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .ms-rate { margin-left:auto; font-variant-numeric:tabular-nums; opacity:.75; font-size:12px; line-height:18px; flex:none; }

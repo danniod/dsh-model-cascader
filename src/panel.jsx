@@ -15,7 +15,7 @@
  * effort of the model in use and the current pair.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import { ModelLabel } from './ModelLabel.jsx'
 
@@ -100,11 +100,19 @@ export function CascadePanel({
   const [sortBy, setSortBy] = useState(() => readSortState().models)
   const [providerSortBy, setProviderSortBy] = useState(() => readSortState().providers)
   const [chosen, setChosen] = useState(null)
+  // Keyboard navigation keeps the search field focused (like the shipped
+  // popupSelect shell) and tracks one highlighted row per pane. Tab and the
+  // left/right arrows switch panes; up/down walk the highlighted row.
+  const [pane, setPane] = useState('models')
+  const [providerIndex, setProviderIndex] = useState(0)
+  const [modelIndex, setModelIndex] = useState(0)
+  const uid = useId().replace(/:/g, '')
 
   useEffect(() => {
     writeSortState({ models: sortBy, providers: providerSortBy })
   }, [sortBy, providerSortBy])
   const modelRefs = useRef(new Map())
+  const providerRefs = useRef(new Map())
 
   // A single click commits without closing the menu; a second click on the same
   // control within the double-click window commits once and closes it. The
@@ -160,6 +168,17 @@ export function CascadePanel({
   )
   const activeProviderId = resolveProvider(shown, chosen, current)
   const activeGroup = shown.find((group) => group.id === activeProviderId)
+  // Re-anchor the highlight to the current selection when the catalog, sort or
+  // search changes underneath it, without resetting it on every arrow press.
+  useEffect(() => {
+    const index = shown.findIndex((group) => group.id === activeProviderId)
+    if (index >= 0) setProviderIndex(index)
+  }, [activeProviderId, shown])
+  useEffect(() => {
+    const group = shown.find((item) => item.id === activeProviderId)
+    const index = group?.models.findIndex((model) => model.id === current?.model) ?? -1
+    setModelIndex(index >= 0 ? index : 0)
+  }, [activeProviderId, current?.model, shown])
   // A selection triggers the host catalog to refresh (status briefly flips to
   // idle/loading while the previous groups are still in hand). Keep painting
   // those groups instead of swapping the list for a loading line, or the
@@ -170,6 +189,93 @@ export function CascadePanel({
   // fixed strip above this panel. Here we only avoid painting empty columns.
   const failed = !hasGroups && status === 'error'
 
+  const move = (delta) => {
+    if (pane === 'providers') {
+      if (shown.length === 0) return
+      setProviderIndex((index) => (index + delta + shown.length) % shown.length)
+      return
+    }
+    const group = shown.find((item) => item.id === activeProviderId)
+    const count = group?.models.length ?? 0
+    if (count === 0) return
+    setModelIndex((index) => (index + delta + count) % count)
+  }
+
+  const chooseModel = (group, model) => {
+    if (immediate) {
+      onChoose(group.id, model, true)
+      return
+    }
+    activate(
+      `model:${model.id}`,
+      () => onChoose(group.id, model, false),
+      () => onChoose(group.id, model, true),
+    )
+  }
+
+  const activateHighlight = () => {
+    if (pane === 'providers') {
+      const group = shown[providerIndex]
+      if (group === undefined) return
+      setChosen(group.id)
+      setPane('models')
+      return
+    }
+    const group = shown.find((item) => item.id === activeProviderId)
+    const model = group?.models[modelIndex]
+    if (group !== undefined && model !== undefined) chooseModel(group, model)
+  }
+
+  const onKeyDown = (event) => {
+    switch (event.key) {
+      case 'Tab':
+        // Tab toggles the two panes; the search field keeps the real focus so
+        // typing never loses the caret (same rule as the shipped popup shell).
+        event.preventDefault()
+        setPane((active) => active === 'providers' ? 'models' : 'providers')
+        return
+      case 'ArrowLeft':
+        event.preventDefault()
+        setPane('providers')
+        return
+      case 'ArrowRight':
+        event.preventDefault()
+        setPane('models')
+        return
+      case 'ArrowDown':
+        event.preventDefault()
+        move(1)
+        return
+      case 'ArrowUp':
+        event.preventDefault()
+        move(-1)
+        return
+      case 'Enter':
+        event.preventDefault()
+        activateHighlight()
+        return
+      default:
+    }
+  }
+
+  // Scroll the keyboard highlight into view; the mouse path keeps the
+  // "reveal current model" behaviour below.
+  useEffect(() => {
+    if (pane === 'providers') {
+      providerRefs.current.get(shown[providerIndex]?.id)?.scrollIntoView({ block: 'nearest' })
+      return
+    }
+    const group = shown.find((item) => item.id === activeProviderId)
+    modelRefs.current.get(group?.models[modelIndex]?.id)?.scrollIntoView({ block: 'nearest' })
+  }, [pane, providerIndex, modelIndex, shown, activeProviderId])
+
+  const activeProviderRow = shown[providerIndex]
+  const activeModelGroup = shown.find((item) => item.id === activeProviderId)
+  const activeModelRow = activeModelGroup?.models[modelIndex]
+  const activeDescendant = pane === 'providers'
+    ? activeProviderRow === undefined ? undefined : `${uid}-p-${providerIndex}`
+    : activeModelRow === undefined ? undefined : `${uid}-m-${modelIndex}`
+
   // Reveal the current model once the right pane has rows.
   useEffect(() => {
     if (current === null) return
@@ -178,12 +284,13 @@ export function CascadePanel({
   }, [current, activeProviderId, shown])
 
   return (
-    <div className="ms-root">
+    <div className="ms-root" onKeyDown={onKeyDown}>
       <input
         className="ms-search"
         type="search"
         autoFocus={autoFocus}
         aria-label={t('search')}
+        aria-activedescendant={activeDescendant}
         placeholder={t('search')}
         value={query}
         onChange={(event) => {
@@ -214,13 +321,18 @@ export function CascadePanel({
               {shown.length === 0 ? (
                 <p className="ms-empty">{t('empty')}</p>
               ) : (
-                shown.map((group) => (
+                shown.map((group, index) => (
                   <button
                     key={group.id}
+                    id={`${uid}-p-${index}`}
                     type="button"
                     role="option"
                     aria-selected={group.id === activeProviderId}
-                    className="ms-item"
+                    ref={(node) => {
+                      if (node === null) providerRefs.current.delete(group.id)
+                      else providerRefs.current.set(group.id, node)
+                    }}
+                    className={pane === 'providers' && index === providerIndex ? 'ms-item ms-kb-focus' : 'ms-item'}
                     title={group.name}
                     onClick={() => setChosen(group.id)}
                   >
@@ -255,7 +367,7 @@ export function CascadePanel({
               {activeGroup === undefined || activeGroup.models.length === 0 ? (
                 <p className="ms-empty">{t('empty')}</p>
               ) : (
-                activeGroup.models.map((model) => {
+                activeGroup.models.map((model, index) => {
                   const selected =
                     current !== null &&
                     current.provider === activeGroup.id &&
@@ -263,26 +375,19 @@ export function CascadePanel({
                   return (
                     <button
                       key={model.id}
+                      id={`${uid}-m-${index}`}
                       type="button"
                       role="option"
                       aria-selected={selected}
                       disabled={locked}
-                      className="ms-item"
+                      className={pane === 'models' && index === modelIndex ? 'ms-item ms-kb-focus' : 'ms-item'}
                       title={model.description ?? model.name}
                       ref={(node) => {
                         if (node === null) modelRefs.current.delete(model.id)
                         else modelRefs.current.set(model.id, node)
                       }}
                       onClick={() => {
-                        if (immediate) {
-                          onChoose(activeGroup.id, model, true)
-                          return
-                        }
-                        activate(
-                          `model:${model.id}`,
-                          () => onChoose(activeGroup.id, model, false),
-                          () => onChoose(activeGroup.id, model, true),
-                        )
+                        chooseModel(activeGroup, model)
                       }}
                     >
                       <span className="ms-label">
