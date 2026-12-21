@@ -10,6 +10,8 @@ A cascading model selector for the DSH composer's model menu.
 
 ![Switch back from the default panel](docs/images/dsh-model-selector-2.png)
 
+![Cascading selector with the current model highlighted](docs/images/dsh-model-selector-3.png)
+
 ## Usage
 
 Two entry points open the picker:

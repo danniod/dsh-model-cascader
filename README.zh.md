@@ -10,6 +10,8 @@ DSH 输入框模型菜单的级联模型选择器。
 
 ![从默认面板切回级联选择器](docs/images/dsh-model-selector-2-zh.png)
 
+![突出显示当前模型的级联选择器](docs/images/dsh-model-selector-3-zh.png)
+
 ## 使用
 
 两个入口都会打开级联选择器：
