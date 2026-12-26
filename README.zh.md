@@ -1,5 +1,10 @@
 # dsh-model-cascader
 
+[![Registry Check](https://img.shields.io/github/actions/workflow/status/danniod/dsh-model-cascader/registry.yml?branch=main&label=Registry%20Check)](https://github.com/danniod/dsh-model-cascader/actions/workflows/registry.yml)
+[![npm](https://img.shields.io/npm/v/dsh-model-cascader?label=npm)](https://www.npmjs.com/package/dsh-model-cascader)
+[![License](https://img.shields.io/github/license/danniod/dsh-model-cascader?label=License)](./LICENSE)
+[![DSH](https://img.shields.io/badge/DSH-%5E0.3.0--rc.1-2563eb)](./package.json)
+
 [English](README.md) | 简体中文
 
 DSH 输入框模型菜单的级联模型选择器。
@@ -30,7 +35,7 @@ DSH 输入框模型菜单的级联模型选择器。
 其它控件：
 
 - 齿轮按钮打开 DSH 的模型设置。
-- **默认面板**切到自带选择器；自带面板底部的「级联选择器」行切回来。切到默认模式后 `/model` 也使用自带平铺列表。
+- **默认面板**切到自带选择器；自带面板底部的「级联选择器」行切回来。其他插件添加到自带模型菜单的选项会收纳到级联面板最下方的「其他」项下，点击展开后选择即可在菜单右侧的独立弹窗中打开对应面板（窗口过窄时就地打开）。切到默认模式后 `/model` 也使用自带平铺列表。
 - 底部的 **智能体团队协作** 开关只在根会话显示，圆圈 i 提示解释其作用；关闭前会先要求确认。
 
 ## 功能
@@ -152,6 +157,8 @@ git push origin v0.1.3
 | 文件 | 作用 |
 | --- | --- |
 | `client.jsx` | 插件入口：语言、显示模式存储、座位挂载/卸载、原生返回行、设置/团队通道 |
+| `OtherOptions.jsx` | 级联面板中收纳其他插件选项的可展开「其他」区块 |
+| `other-options.js` | 镜像其他插件的选项槽条目并识别其 id |
 | `ModelSeat.jsx` | 触发器、传送门菜单、模型提交、切回默认面板按钮 |
 | `panel.jsx` | 两栏级联，含搜索、排序表头、推理胶囊和当前选择底部行 |
 | `ModelLabel.jsx` | 渲染 `conversation.input.model.label` 槽位当前生效的组件，无组件时回退到目录名称和徽标 |

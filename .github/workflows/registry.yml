@@ -1,0 +1,47 @@
+name: Registry Check
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  registry-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build client artifact
+        run: npm run build
+
+      - name: Verify npm registry entry
+        run: |
+          node --input-type=module -e '
+            import { readFile } from "node:fs/promises";
+            const pkg = JSON.parse(await readFile("package.json", "utf8"));
+            const url = "https://registry.npmjs.org/" + encodeURIComponent(pkg.name) + "/latest";
+            const res = await fetch(url);
+            if (!res.ok) throw new Error("npm registry returned " + res.status + " for " + pkg.name);
+            const reg = await res.json();
+            for (const key of ["name", "license"]) {
+              if (reg[key] !== pkg[key]) throw new Error(key + " mismatch: registry=" + reg[key] + ", package=" + pkg[key]);
+            }
+            if (reg.engines?.dsh !== pkg.engines?.dsh) throw new Error("engines.dsh mismatch");
+            console.log("registry ok: " + reg.name + "@" + reg.version + " (" + reg.license + ", dsh " + reg.engines?.dsh + ")");
+          '

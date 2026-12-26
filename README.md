@@ -1,5 +1,10 @@
 # dsh-model-cascader
 
+[![Registry Check](https://img.shields.io/github/actions/workflow/status/danniod/dsh-model-cascader/registry.yml?branch=main&label=Registry%20Check)](https://github.com/danniod/dsh-model-cascader/actions/workflows/registry.yml)
+[![npm](https://img.shields.io/npm/v/dsh-model-cascader?label=npm)](https://www.npmjs.com/package/dsh-model-cascader)
+[![License](https://img.shields.io/github/license/danniod/dsh-model-cascader?label=License)](./LICENSE)
+[![DSH](https://img.shields.io/badge/DSH-%5E0.3.0--rc.1-2563eb)](./package.json)
+
 English | [简体中文](README.zh.md)
 
 A cascading model selector for the DSH composer's model menu.
@@ -30,7 +35,7 @@ Inside either picker:
 Other controls:
 
 - The gear button opens DSH's Models settings.
-- **Default panel** switches the composer to the shipped picker; the outlined **Cascading selector** row at the bottom of that picker switches back. In native mode `/model` also uses the shipped flat list.
+- **Default panel** switches the composer to the shipped picker; the outlined **Cascading selector** row at the bottom of that picker switches back. Options contributed by other plugins to the shipped menu are folded under an **Other** row at the bottom of the cascading panel — click to expand them, then pick one to open its pane in a side popup beside the menu (in place when the window is too narrow). In native mode `/model` also uses the shipped flat list.
 - The **Agent teamwork** switch at the bottom toggles teamwork for root sessions; its circled-i hint explains what it does, and turning it off asks for confirmation first.
 
 ## What it does
@@ -152,6 +157,8 @@ For details, see [npm's trusted publishing docs](https://docs.npmjs.com/trusted-
 | File | Role |
 | --- | --- |
 | `client.jsx` | Plugin entry: locale, display-mode store, seat mount/unmount, native return row, settings/Team channels |
+| `OtherOptions.jsx` | Expandable "Other" section in the cascading panel for options from other plugins |
+| `other-options.js` | Mirrors foreign options-slot entries and identifies their ids |
 | `ModelSeat.jsx` | Trigger chip, portaled menu surface, model commit, switch-to-native button |
 | `panel.jsx` | Two-pane cascade with search, sort headers, effort capsule and current-pair footer |
 | `ModelLabel.jsx` | Renders the winning `conversation.input.model.label` slot occupant, with catalog fallback |

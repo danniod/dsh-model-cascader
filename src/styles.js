@@ -61,7 +61,7 @@ export const CSS = `
 .ms-footer { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; flex:none; min-width:0; color:var(--dsw-alias-label-secondary); font-size:12px; line-height:18px; }
 /* Effort choices: one capsule divided by single vertical rules; the row wraps
  * the whole capsule instead of squeezing it. */
-.ms-segmented { display:inline-flex; flex:none; box-sizing:border-box; height:24px; max-width:100%; border:1px solid var(--dsw-alias-border-l1); border-radius:999px; overflow:hidden; }
+.ms-segmented { display:inline-flex; flex:none; box-sizing:border-box; height:24px; max-width:100%; border:1px solid var(--dsw-alias-border-l1); border-radius:999px; overflow:hidden; color:var(--dsw-alias-label-primary); }
 .ms-seg { flex:none; display:inline-flex; align-items:center; margin:0; padding:0 11px; border:0; border-left:1px solid var(--dsw-alias-border-l1); background:transparent; color:inherit; cursor:pointer; font:inherit; font-size:12px; line-height:20px; white-space:nowrap; transition:background-color .12s ease; }
 .ms-seg:first-child { border-left:0; }
 .ms-seg:hover:not(:disabled) { background:var(--dsw-alias-bg-layer-2); }
@@ -70,7 +70,7 @@ export const CSS = `
 /* Dialog actions sit at the right edge of their row, wrapping as a unit. */
 .ms-actions-right { margin-left:auto; }
 /* Setting captions match the shipped SettingsRow title (14px/20px). */
-.ms-setting-label { font-size:14px; line-height:20px; }
+.ms-setting-label { color:var(--dsw-alias-label-primary); font-size:14px; line-height:20px; }
 .ms-btn { padding:2px 9px; border:1px solid var(--dsw-alias-border-l1); border-radius:5px; background:transparent; color:inherit; cursor:pointer; font:inherit; font-size:12px; line-height:18px; }
 .ms-btn:hover { background:var(--dsw-alias-bg-layer-2); }
 .ms-btn.ms-on { border-color:var(--dsw-alias-brand-primary); color:var(--dsw-alias-brand-primary); }
@@ -88,8 +88,11 @@ export const CSS = `
 .ms-label > span { min-width:0; }
 /* Same 2px inline inset as .ms-root so the teamwork label starts on the same
  * x as the effort label inside the panel above it. */
-.ms-team { display:flex; flex-direction:column; gap:4px; flex:none; padding:6px 2px 0; border-top:1px solid var(--dsw-alias-border-l1); }
-.ms-team-row { display:flex; align-items:center; gap:6px; }
+.ms-team { display:flex; flex-direction:column; gap:4px; flex:none; padding:4px 2px 2px; border-top:1px solid var(--dsw-alias-border-l1); }
+/* Footer rows share one rhythm: both the team switch and the "Other" toggle
+ * use the same 24px row height, 14px/20px label and 6px gap, so the footer
+ * reads as a single group instead of two different controls. */
+.ms-team-row { display:flex; align-items:center; gap:6px; height:24px; }
 .ms-team-label { font-weight:400; font-size:14px; line-height:20px; }
 .ms-team-note { margin-left:auto; opacity:.7; font-size:12px; line-height:18px; }
 .ms-team-row > :last-child { margin-left:auto; }
@@ -97,6 +100,28 @@ export const CSS = `
 .ms-team-confirm { display:flex; flex-direction:column; gap:4px; padding:6px 8px; border:1px solid var(--dsw-alias-border-l1); border-radius:6px; background:var(--dsw-alias-bg-layer-1); }
 .ms-btn.ms-danger { border-color:var(--dsw-alias-state-error-primary); color:var(--dsw-alias-state-error-primary); }
 .ms-btn.ms-danger:hover { background:var(--dsw-alias-interactive-bg-hover-danger); }
+/* Foreign option entries mirrored from the shipped menu live behind one
+ * expandable "Other" toggle. */
+.ms-other { display:flex; flex-direction:column; gap:4px; flex:none; padding:0 2px; border-top:1px solid var(--dsw-alias-border-l1); }
+.ms-other-toggle { display:flex; align-items:center; gap:6px; width:100%; height:24px; padding:0 2px; border:0; border-radius:var(--dsw-radius-md, 6px); background:transparent; color:inherit; cursor:pointer; font:inherit; text-align:left; }
+.ms-other-toggle:hover:not(:disabled) { background:var(--dsw-alias-bg-layer-2); }
+.ms-other-toggle:disabled { opacity:.45; cursor:default; }
+.ms-other-label { flex:1 1 auto; min-width:0; font-weight:400; font-size:14px; line-height:20px; }
+.ms-other-chevron { flex:none; color:var(--dsw-alias-label-tertiary); transition:transform 120ms ease; }
+.ms-other-chevron-open { transform:rotate(180deg); }
+.ms-other-list { display:flex; flex-direction:column; gap:2px; padding:2px 0 0; max-height:160px; overflow-y:auto; }
+.ms-other-list[hidden] { display:none; }
+/* Expanded foreign rows need room: let the two panes give some height back
+ * so the menu card does not clip the option rows or the team switch. */
+[data-model-menu]:has(.ms-other-list:not([hidden])) .ms-cols { height:clamp(140px, 30dvh, 260px); }
+/* Detail pane opened from a foreign option row. */
+.ms-detail-head { display:flex; align-items:center; gap:8px; flex:none; }
+.ms-detail-title { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; line-height:20px; font-weight:500; }
+.ms-detail-body { flex:1 1 auto; min-height:0; overflow-y:auto; padding:2px 0; }
+/* Side popup card for a foreign option pane when the viewport has room. */
+.ms-pane-popup { box-sizing:border-box; position:fixed; z-index:1102; display:flex; flex-direction:column; gap:6px; overflow:hidden; padding:6px; border:0; --dsw-elevation-stroke-color:var(--dsw-alias-border-l1); box-shadow:var(--dsw-elevation-prominent); color:var(--dsw-alias-label-primary); font-size:13px; line-height:20px; --dsh-scrollbar-thumb:var(--dsw-alias-scrollbar-bg-l2); --dsh-scrollbar-thumb-hover:var(--dsw-alias-scrollbar-hover-l2); }
+.ms-pane-head { display:flex; align-items:center; gap:8px; flex:none; }
+.ms-pane-body { flex:1 1 auto; min-height:0; overflow-y:auto; padding:2px 0; }
 
 /* Circled-i hint: a 14px glyph that keeps the row height of a 13px line, with
  * its explanation in a bubble that opens upward — the hints sit at the card's

@@ -43,11 +43,21 @@ import { ModelSeat } from './ModelSeat.jsx'
 import { NATIVE_ROW_CSS, SEAT_CSS } from './seat-css.js'
 import { CSS } from './styles.js'
 import { DICTIONARIES, NS } from './locale.js'
+import {
+  EXCLUDED_OPTION_IDS,
+  EXCLUDED_PANE_KEYS,
+  MIRROR_OPTIONS,
+  MIRROR_PANE,
+  otherOptionKey,
+} from './other-options.js'
 
 /** localStorage key for the persisted display mode. */
 const MODE_KEY = 'model-selector:display-mode'
 /** The mode used when nothing valid was stored. */
 const MODE_DEFAULT = 'cascade'
+const SOURCE_OPTIONS = 'conversation.input.model.options'
+const SOURCE_PANE = 'conversation.input.model.pane'
+const KEY_SEP = String.fromCharCode(0)
 
 /** Read the persisted display mode, or the default if absent/corrupt. */
 function readMode() {
@@ -118,6 +128,31 @@ function createModeStore() {
   }
 }
 
+/**
+ * Small uSES-safe store for the ids of foreign option entries mirrored into
+ * our cascade seat, so the "Other" row appears only when there is something
+ * to show. Notifications are deferred to a microtask like the mode store.
+ */
+function createOtherOptionsStore() {
+  let value = ''
+  const listeners = new Set()
+  return {
+    getSnapshot: () => value,
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => { listeners.delete(listener) }
+    },
+    set(next) {
+      if (next === value) return
+      value = next
+      schedule(() => {
+        for (const listener of [...listeners]) {
+          try { listener() } catch { /* one bad subscriber must not starve the others */ }
+        }
+      })
+    },
+  }
+}
 /** The plugin's own icon artwork (icon.svg), theme-colored via currentColor. */
 function PluginIcon() {
   return (
@@ -286,15 +321,15 @@ export default {
     // leave the shipped selector in charge.
     const modeStore = createModeStore()
     ctx.effect(() => () => modeStore.dispose(), 'model-selector: display mode')
+    const otherOptionsStore = createOtherOptionsStore()
 
-    // Capture the settings shell's official openSettings channel. The slot is
-    // empty in a stock profile, so registering here shadows nothing. It stays
-    // mounted even in the narrow rail (the host uses CSS `hidden`, not a
-    // conditional render), so the callback is available whenever the composer
-    // is on screen.
+    // Capture the settings shell's official openSettings channel. The slot
+    // is also occupied by the host's AccountNotices entry, so registering
+    // with the same priority would throw on newer DSH builds. A lower
+    // priority shadows it while keeping its component mounted underneath.
     ctx.slots.inject('settings.notice', () =>
       ctx.slots.register(
-        { name: 'settings.notice', locale: NS },
+        { name: 'settings.notice', locale: NS, priority: -1 },
         SettingsNoticeSentinel,
       ),
     )
@@ -310,15 +345,20 @@ export default {
       // Both halves are guarded because our own slot mutations notify sync and
       // re-enter `syncMode` through the `slots.inject` reconciliation below.
       let seatDispose
+      let disposeMirrors
       let syncing = false
 
       const registerSeat = () => scope.slots.register({
         name: 'conversation.input.model',
         locale: NS,
         // Lower than the shipped seat's default 0, so this cell wins. The
-        // shipped registration already declares the children slots; a
-        // shadowing registration must not redeclare them.
+        // shipped registration declares the options/pane/label slots; we
+        // declare our own child slots for mirrored foreign entries.
         priority: -1,
+        children: {
+          [MIRROR_OPTIONS]: { kind: 'list', scope: 'session' },
+          [MIRROR_PANE]: { kind: 'keyed', scope: 'session' },
+        },
         inject: (sessionId) => {
           const directory = models.directoryFor(sessionId)
           const address = sessions.subagentAddress(sessionId)
@@ -338,15 +378,70 @@ export default {
             locale: ctx.locale,
             team: teamStore,
             mode: modeStore,
+            otherOptions: otherOptionsStore,
             setMode: (value) => modeStore.set(value),
           }
         },
       }, ModelSeat)
 
+      // Mirror foreign option rows and their detail panes into our own child
+      // slots. Entries stay live in the shipped registry; copying component
+      // and inject lets the renderer supply the same session props.
+      const startMirrors = () => {
+        const mirrors = new Map()
+        const syncSource = (sourceKey, targetKey, isKeyed, excluded) => {
+          const live = new Set()
+          for (const entry of ctx.slots.entriesOfSlot(sourceKey)) {
+            const id = isKeyed ? entry.options.key : entry.options.id
+            if (typeof id !== 'string' || id === '' || excluded.has(id)) continue
+            live.add(id)
+            const mapKey = targetKey + KEY_SEP + id
+            if (mirrors.has(mapKey)) continue
+            mirrors.set(mapKey, ctx.slots.register({
+              name: targetKey,
+              ...(isKeyed ? { key: id } : { id }),
+              order: entry.options.order,
+              label: entry.options.label,
+              locale: entry.locale,
+              inject: entry.inject,
+              store: entry.store,
+            }, entry.component))
+          }
+          for (const [mapKey, dispose] of [...mirrors]) {
+            if (!mapKey.startsWith(targetKey + KEY_SEP)) continue
+            if (live.has(mapKey.slice(targetKey.length + 1))) continue
+            mirrors.delete(mapKey)
+            dispose()
+          }
+        }
+        const sync = () => {
+          if (ctx.slots.spec(MIRROR_OPTIONS) === undefined) return
+          syncSource(SOURCE_OPTIONS, MIRROR_OPTIONS, false, new Set(EXCLUDED_OPTION_IDS))
+          syncSource(SOURCE_PANE, MIRROR_PANE, true, new Set(EXCLUDED_PANE_KEYS))
+          otherOptionsStore.set(otherOptionKey(ctx.slots.entriesOfSlot(SOURCE_OPTIONS)))
+        }
+        const offOptions = ctx.slots.subscribe(SOURCE_OPTIONS, sync)
+        const offPanes = ctx.slots.subscribe(SOURCE_PANE, sync)
+        sync()
+        return () => {
+          offOptions()
+          offPanes()
+          for (const dispose of mirrors.values()) dispose()
+          mirrors.clear()
+          otherOptionsStore.set('')
+        }
+      }
+
       const mountSeat = () => {
-        if (seatDispose === undefined) seatDispose = registerSeat()
+        if (seatDispose === undefined) {
+          seatDispose = registerSeat()
+          disposeMirrors = startMirrors()
+        }
       }
       const unmountSeat = () => {
+        const stopMirrors = disposeMirrors
+        disposeMirrors = undefined
+        if (stopMirrors !== undefined) stopMirrors()
         const dispose = seatDispose
         if (dispose === undefined) return
         seatDispose = undefined

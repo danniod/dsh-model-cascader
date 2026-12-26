@@ -49,6 +49,8 @@ import { SEAT_CSS } from './seat-css.js'
 import { CSS } from './styles.js'
 import { GearIcon } from './GearOption.jsx'
 import { TeamRow } from './team.jsx'
+import { OtherOptions } from './OtherOptions.jsx'
+import { MIRROR_PANE, sidePaneLayout } from './other-options.js'
 
 /**
  * @param props - composed slot props.
@@ -68,6 +70,8 @@ import { TeamRow } from './team.jsx'
  * @param props.useSession - this session's snapshot selector.
  * @param props.useSessions - the sessions store selector.
  * @param props.sessionId - the session this seat belongs to.
+ * @param props.otherOptions - observable key of mirrored foreign option ids.
+ * @param props.renderSlot - our seat's bound slot renderer for mirrored rows.
  */
 export function ModelSeat({
   locked,
@@ -84,6 +88,8 @@ export function ModelSeat({
   useSessions,
   sessionId,
   team,
+  otherOptions,
+  renderSlot,
   t,
   openSettings,
   setMode,
@@ -106,8 +112,12 @@ export function ModelSeat({
   const rootRef = useRef(null)
   const triggerRef = useRef(null)
   const menuRef = useRef(null)
+  const paneRef = useRef(null)
   const [open, setOpen] = useState(false)
   const [selectionFocus, setSelectionFocus] = useState(false)
+  const [otherOpen, setOtherOpen] = useState(false)
+  const [detailPane, setDetailPane] = useState(null)
+  const [paneLayout, setPaneLayout] = useState(null)
   const [toast, setToast] = useState(null)
   const toastSeq = useRef(0)
   const lastAction = useRef('load')
@@ -141,12 +151,23 @@ export function ModelSeat({
     if (open) load()
   }, [open, load])
 
+  // Every close path resets the option drill-down, so reopening starts on the
+  // model list rather than in a stale detail pane.
+  useEffect(() => {
+    if (!open) {
+      setOtherOpen(false)
+      setDetailPane(null)
+      setPaneLayout(null)
+    }
+  }, [open])
+
   // Close on a press outside either the trigger subtree or the portaled card.
   useEffect(() => {
     if (!open) return undefined
     const closeOutside = (event) => {
       if (rootRef.current?.contains(event.target) === true) return
       if (menuRef.current?.contains(event.target) === true) return
+      if (paneRef.current?.contains(event.target) === true) return
       setOpen(false)
     }
     document.addEventListener('pointerdown', closeOutside)
@@ -214,12 +235,76 @@ export function ModelSeat({
   }, [current, submit])
 
   const onRootKeyDown = useCallback((event) => {
-    if (event.key === 'Escape') {
-      event.stopPropagation()
-      setOpen(false)
-      triggerRef.current?.focus()
+    if (event.key !== 'Escape') return
+    event.stopPropagation()
+    if (detailPane !== null) {
+      event.preventDefault()
+      setDetailPane(null)
+      setPaneLayout(null)
+      return
     }
+    setOpen(false)
+    triggerRef.current?.focus()
+  }, [detailPane])
+
+  const dismissMenu = useCallback(() => {
+    setOpen(false)
+    triggerRef.current?.focus()
   }, [])
+
+  // Place the detail pane as a separate card beside the menu when the
+  // viewport has room on either side; otherwise it replaces the menu content
+  // in place. Measured in client coordinates so the popup stays clear of the
+  // menu and inside the window.
+  const computePaneLayout = useCallback(() => {
+    const rect = menuRef.current?.getBoundingClientRect()
+    return sidePaneLayout(rect, window.innerWidth, window.innerHeight)
+  }, [])
+
+  const closePane = useCallback(() => {
+    setDetailPane(null)
+    setPaneLayout(null)
+  }, [])
+
+  // The mirrored option row acts as a toggle: clicking the already-open
+  // option closes the second-level list again.
+  const openPane = useCallback((pane) => {
+    if (pane !== null && pane !== undefined && typeof pane.key === 'string') {
+      if (detailPane !== null && detailPane.key === pane.key) {
+        closePane()
+        return
+      }
+      setPaneLayout(computePaneLayout())
+      setDetailPane(pane)
+    }
+  }, [computePaneLayout, detailPane, closePane])
+
+  // Keep a side popup inside the window when the viewport changes.
+  useEffect(() => {
+    if (detailPane === null) return undefined
+    const onResize = () => setPaneLayout(computePaneLayout())
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [detailPane, computePaneLayout])
+
+  const sidePane = open && detailPane !== null && paneLayout?.side === true
+  const pagePane = open && detailPane !== null && !sidePane
+
+  // Move keyboard focus into the side popup unless the pane already placed
+  // it (for example an auto-focused search field).
+  useEffect(() => {
+    if (!sidePane) return
+    const pane = paneRef.current
+    if (pane === null || pane.contains(document.activeElement)) return
+    pane.querySelector('button, input, [role="switch"], a[href], select, textarea')?.focus()
+  }, [sidePane, detailPane])
+
+  const controls = useMemo(() => ({
+    locked: locked || busy,
+    dismiss: dismissMenu,
+    reportFailure,
+    openPane,
+  }), [locked, busy, dismissMenu, reportFailure, openPane])
 
   const retry = useCallback(() => {
     lastAction.current = 'load'
@@ -292,7 +377,7 @@ export function ModelSeat({
             className="ms-menu"
             style={anchorStyle}
             role="group"
-            aria-label={t('menuAria')}
+            aria-label={pagePane ? (detailPane.title ?? t('menuAria')) : t('menuAria')}
             aria-busy={state.status === 'loading' || busy}
             onMouseDown={(event) => {
               // Keep focus on the menu's interactive rows; pressing card chrome
@@ -303,24 +388,26 @@ export function ModelSeat({
               }
             }}
           >
-            <div className="ms-viewbar">
-              <span className="ms-viewbar-label">{t('menuAria')}</span>
-              <div className="ms-viewbar-actions">
-                <button
-                  type="button"
-                  className="ms-btn ms-viewbar-btn"
-                  onClick={switchToNative}
-                  title={t('switchToNativeTitle')}
-                >
-                  <MenuLinesIcon />
-                  <span>{t('switchToNative')}</span>
-                </button>
-                <button type="button" className="ms-gear-btn" onClick={openSettingsAndClose} title={t('gear')}>
-                  <GearIcon />
-                  <span>{t('gear')}</span>
-                </button>
+            {!pagePane && (
+              <div className="ms-viewbar">
+                <span className="ms-viewbar-label">{t('menuAria')}</span>
+                <div className="ms-viewbar-actions">
+                  <button
+                    type="button"
+                    className="ms-btn ms-viewbar-btn"
+                    onClick={switchToNative}
+                    title={t('switchToNativeTitle')}
+                  >
+                    <MenuLinesIcon />
+                    <span>{t('switchToNative')}</span>
+                  </button>
+                  <button type="button" className="ms-gear-btn" onClick={openSettingsAndClose} title={t('gear')}>
+                    <GearIcon />
+                    <span>{t('gear')}</span>
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             {lastAction.current === 'load' && failText !== null && (
               <p className="ms-warn">{failText}{' '}<button type="button" className="ms-btn" onClick={retry}>{t('retry')}</button></p>
@@ -329,33 +416,90 @@ export function ModelSeat({
               <p className="ms-warn" key={failure.id}>{failure.name}: {failure.message}</p>
             ))}
 
-            <CascadePanel
-              groups={groups}
-              current={current}
-              status={state.status}
-              locked={locked}
-              effort={effort}
-              t={t}
-              resolveText={resolveText}
-              slots={slots}
-              locale={locale}
-              sessionId={sessionId}
-              onChoose={chooseModel}
-              onEffort={chooseEffort}
-            />
+            {!pagePane ? (
+              <>
+                <CascadePanel
+                  groups={groups}
+                  current={current}
+                  status={state.status}
+                  locked={locked}
+                  effort={effort}
+                  t={t}
+                  resolveText={resolveText}
+                  slots={slots}
+                  locale={locale}
+                  sessionId={sessionId}
+                  onChoose={chooseModel}
+                  onEffort={chooseEffort}
+                />
 
-            {/* Session options below the list: the shipped build appends these
-                to its root menu, and this seat has no root menu to append to. */}
-            <TeamRow
-              useProjection={useProjection}
-              useSession={useSession}
-              useSessions={useSessions}
-              sessionId={sessionId}
-              locked={locked}
-              setTeamMode={setTeamMode}
-              reportFailure={reportFailure}
-              t={t}
-            />
+                {/* Session options below the list: the shipped build appends these
+                    to its root menu, and this seat has no root menu to append to. */}
+                <TeamRow
+                  useProjection={useProjection}
+                  useSession={useSession}
+                  useSessions={useSessions}
+                  sessionId={sessionId}
+                  locked={locked}
+                  setTeamMode={setTeamMode}
+                  reportFailure={reportFailure}
+                  t={t}
+                />
+
+                {/* Options other plugins added to the shipped menu, folded
+                    behind one expandable "Other" row at the very bottom. */}
+                <OtherOptions
+                  t={t}
+                  locked={locked || busy}
+                  store={otherOptions}
+                  renderSlot={renderSlot}
+                  controls={controls}
+                  expanded={otherOpen}
+                  onToggle={() => {
+                    if (otherOpen) closePane()
+                    setOtherOpen((value) => !value)
+                  }}
+                />
+              </>
+            ) : (
+              <div className="ms-root">
+                <div className="ms-detail-head">
+                  <span className="ms-detail-title">{detailPane.title ?? t('menuAria')}</span>
+                </div>
+                <div className="ms-detail-body">
+                  {typeof renderSlot === 'function'
+                    ? renderSlot(MIRROR_PANE, controls, { entryKey: detailPane.key })
+                    : null}
+                </div>
+              </div>
+            )}
+          </MenuSurface>
+        </Portal>
+      )}
+
+      {sidePane && (
+        <Portal>
+          <MenuSurface
+            ref={paneRef}
+            className="ms-pane-popup"
+            style={{
+              top: paneLayout.top,
+              left: paneLayout.left,
+              width: paneLayout.width,
+              height: paneLayout.height,
+              maxHeight: paneLayout.maxHeight,
+            }}
+            role="dialog"
+            aria-label={detailPane.title ?? t('menuAria')}
+          >
+            <div className="ms-pane-head">
+              <span className="ms-detail-title">{detailPane.title ?? t('menuAria')}</span>
+            </div>
+            <div className="ms-pane-body">
+              {typeof renderSlot === 'function'
+                ? renderSlot(MIRROR_PANE, controls, { entryKey: detailPane.key })
+                : null}
+            </div>
           </MenuSurface>
         </Portal>
       )}
