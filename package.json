@@ -1,6 +1,6 @@
 {
   "name": "dsh-model-cascader",
-  "version": "0.1.6",
+  "version": "1.0.0",
   "private": false,
   "type": "module",
   "description": "Two-pane cascading model selector with search, sorting, display-mode switching and multiplier hints for the DSH composer.",
@@ -21,7 +21,7 @@
     "composer"
   ],
   "engines": {
-    "dsh": "^0.3.0-rc.1"
+    "dsh": "^0.4.0-rc.1"
   },
   "exports": {
     ".": "./index.js",
@@ -71,6 +71,6 @@
     }
   },
   "devDependencies": {
-    "esbuild": "0.25.10"
+    "esbuild": "0.28.2"
   }
 }

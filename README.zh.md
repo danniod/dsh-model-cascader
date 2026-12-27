@@ -3,7 +3,7 @@
 [![Registry Check](https://img.shields.io/github/actions/workflow/status/danniod/dsh-model-cascader/registry.yml?branch=main&label=Registry%20Check)](https://github.com/danniod/dsh-model-cascader/actions/workflows/registry.yml)
 [![npm](https://img.shields.io/npm/v/dsh-model-cascader?label=npm)](https://www.npmjs.com/package/dsh-model-cascader)
 [![License](https://img.shields.io/github/license/danniod/dsh-model-cascader?label=License)](./LICENSE)
-[![DSH](https://img.shields.io/badge/DSH-%5E0.3.0--rc.1-2563eb)](./package.json)
+[![DSH](https://img.shields.io/badge/DSH-%5E0.4.0--rc.1-2563eb)](./package.json)
 
 [English](README.md) | 简体中文
 
@@ -75,7 +75,7 @@ dsh plugin --profile web add dsh-model-cascader
 ```json
 {
   "dependencies": {
-    "dsh-model-cascader": "^0.1.3"
+    "dsh-model-cascader": "^1.0.0"
   },
   "dsh": {
     "profile": {
@@ -142,8 +142,8 @@ DSH 的模型目录不带价格或倍率数据——只有供应商、模型 id�
 然后打标签并推送：
 
 ```bash
-git tag v0.1.3
-git push origin v0.1.3
+git tag v1.0.0
+git push origin v1.0.0
 ```
 
 `npm pack --dry-run` 会列出实际发布的文件。发布前确认 tarball 里包含 `index.js`、`client.js`、`cordis.patch.yml`、`locale/*.json`、`icon.svg`、`README.md`、`README.zh.md` 和 `docs/`。

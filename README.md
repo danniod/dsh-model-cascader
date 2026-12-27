@@ -3,7 +3,7 @@
 [![Registry Check](https://img.shields.io/github/actions/workflow/status/danniod/dsh-model-cascader/registry.yml?branch=main&label=Registry%20Check)](https://github.com/danniod/dsh-model-cascader/actions/workflows/registry.yml)
 [![npm](https://img.shields.io/npm/v/dsh-model-cascader?label=npm)](https://www.npmjs.com/package/dsh-model-cascader)
 [![License](https://img.shields.io/github/license/danniod/dsh-model-cascader?label=License)](./LICENSE)
-[![DSH](https://img.shields.io/badge/DSH-%5E0.3.0--rc.1-2563eb)](./package.json)
+[![DSH](https://img.shields.io/badge/DSH-%5E0.4.0--rc.1-2563eb)](./package.json)
 
 English | [简体中文](README.zh.md)
 
@@ -75,7 +75,7 @@ Edit `~/.dsh/profiles/<name>/package.json` and add the dependency and the bundle
 ```json
 {
   "dependencies": {
-    "dsh-model-cascader": "^0.1.3"
+    "dsh-model-cascader": "^1.0.0"
   },
   "dsh": {
     "profile": {
@@ -142,8 +142,8 @@ The workflow filename is case-sensitive and must include the `.yml` extension. A
 Then tag and push:
 
 ```bash
-git tag v0.1.3
-git push origin v0.1.3
+git tag v1.0.0
+git push origin v1.0.0
 ```
 
 `npm pack --dry-run` shows exactly what ships. Verify the tarball list contains `index.js`, `client.js`, `cordis.patch.yml`, `locale/*.json`, `icon.svg`, `README.md`, `README.zh.md` and `docs/` before publishing.
